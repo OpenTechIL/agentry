@@ -142,6 +142,96 @@
         "url": "https://github.com/jeffallan/claude-skills",
         "ref": "main"
       }
+    },
+    "giky-api-visual-planner": {
+      "summary": "Twenty Gemini CLI workflows for estimating and planning product images, ad creatives and short clips with the public Giky API catalog",
+      "source": {
+        "type": "git",
+        "url": "https://github.com/shisan12323/giky-api-visual-planner",
+        "ref": "main"
+      },
+      "expose": [
+        {
+          "type": "skill",
+          "name": "giky-b2b-explainer-motion"
+        },
+        {
+          "type": "skill",
+          "name": "giky-brand-original-illustration"
+        },
+        {
+          "type": "skill",
+          "name": "giky-brand-template-adaptation"
+        },
+        {
+          "type": "skill",
+          "name": "giky-campaign-key-visual-parallax"
+        },
+        {
+          "type": "skill",
+          "name": "giky-catalog-detail-motion"
+        },
+        {
+          "type": "skill",
+          "name": "giky-category-banner"
+        },
+        {
+          "type": "skill",
+          "name": "giky-event-motion-backdrop"
+        },
+        {
+          "type": "skill",
+          "name": "giky-game-store-atmosphere"
+        },
+        {
+          "type": "skill",
+          "name": "giky-landing-hero"
+        },
+        {
+          "type": "skill",
+          "name": "giky-listing-variants"
+        },
+        {
+          "type": "skill",
+          "name": "giky-marketplace-seasonal"
+        },
+        {
+          "type": "skill",
+          "name": "giky-paid-social-concepts"
+        },
+        {
+          "type": "skill",
+          "name": "giky-pdp-image-animation"
+        },
+        {
+          "type": "skill",
+          "name": "giky-pitch-storyboard-keyframes"
+        },
+        {
+          "type": "skill",
+          "name": "giky-product-launch-reveal"
+        },
+        {
+          "type": "skill",
+          "name": "giky-product-photo-prop-cleanup"
+        },
+        {
+          "type": "skill",
+          "name": "giky-real-estate-render-motion"
+        },
+        {
+          "type": "skill",
+          "name": "giky-restaurant-social-loop"
+        },
+        {
+          "type": "skill",
+          "name": "giky-sku-lifestyle"
+        },
+        {
+          "type": "skill",
+          "name": "giky-social-static-to-motion"
+        }
+      ]
     }
   }
 }
