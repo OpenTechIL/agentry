@@ -591,6 +591,11 @@ definition formats** agentry doesn't translate (e.g. Gemini's TOML commands inst
    │    │         config (deps.pin_mismatch); a changed identity re-resolves (--frozen: abort)
    │    ├─ git:   clone once (re-clone if origin ≠ configured url) → fetch only if needed
    │    │         → checkout --detach <sha>                       → resolved = SHA
+   │    │         default store clone is shallow + single-ref: `init` + `fetch --depth 1
+   │    │         --no-tags origin <pin-or-ref>` (branch, tag or full SHA; FETCH_HEAD gives the
+   │    │         SHA). A want the server won't serve (abbreviated SHA, unadvertised commit)
+   │    │         falls back to a full fetch. `full_clone: true` → plain `git clone` with every
+   │    │         branch/tag/history; switching to it runs `fetch --unshallow` once
    │    │         no network when the lock pin is already in the clone (`_has_commit`,
    │    │         `git cat-file -e`): sync/status/doctor/--frozen run offline. Fetch happens
    │    │         only with no pin (update, changed url/ref, new source) or a missing pin;

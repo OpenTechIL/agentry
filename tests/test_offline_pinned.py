@@ -185,7 +185,7 @@ def test_missing_store_clone_is_cloned(one_source, git_calls):
     proj, _ = one_source
     _remove_store_clone(proj / ".agentry" / "a")
     sync(proj)
-    assert ("clone", "a") in git_calls
+    assert ("init", "a") in git_calls and _network(git_calls, "a")  # fresh store clone
     assert "v1" in _skill(proj, "a")
 
 
@@ -230,7 +230,7 @@ def test_url_change_reclones_the_source(one_source, tmp_path, git_calls):
         cfg.read_text(encoding="utf-8").replace(f"file://{repo}", f"file://{fork}"), "utf-8"
     )
     sync(proj)
-    assert ("clone", "a") in git_calls
+    assert ("init", "a") in git_calls and _network(git_calls, "a")  # fresh store clone
     assert load_lock(proj).entry("a").resolved == fork_sha
 
 

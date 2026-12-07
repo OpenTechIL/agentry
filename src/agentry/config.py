@@ -124,6 +124,8 @@ class ConfigStore:
         if source.type is SourceType.GIT:
             item["url"] = source.url
             item["ref"] = source.ref
+            if source.full_clone:
+                item["full_clone"] = True
         else:
             item["path"] = source.path
         if source.subdir:

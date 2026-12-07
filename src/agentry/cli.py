@@ -1628,13 +1628,29 @@ def source_add(
         "--subdir",
         help="Subdirectory within the source where components live (monorepo support).",
     ),
+    full_clone: bool = typer.Option(
+        False,
+        "--full-clone",
+        help="Keep the whole git repo (all branches, tags, history) instead of only the "
+        "pinned commit.",
+    ),
 ) -> None:
     """Register a source, download it, and sync."""
     store = _load()
+    if local and full_clone:
+        err.print("[red]--full-clone applies to git sources, not --local ones.[/red]")
+        raise typer.Exit(1)
     src = (
         Source(name=name, type=SourceType.LOCAL, path=location, subdir=subdir)
         if local
-        else Source(name=name, type=SourceType.GIT, url=location, ref=ref, subdir=subdir)
+        else Source(
+            name=name,
+            type=SourceType.GIT,
+            url=location,
+            ref=ref,
+            subdir=subdir,
+            full_clone=full_clone,
+        )
     )
     try:
         store.add_source(src)

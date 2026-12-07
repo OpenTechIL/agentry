@@ -136,6 +136,10 @@ class Source(BaseModel):
     # Subdirectory within the source repo where components live (monorepo support).
     # Discovery and artifact resolution happen relative to <source-root>/<subdir>.
     subdir: str | None = None
+    # Git sources only. By default the store keeps a shallow, single-ref clone: just the
+    # commit being installed (no other branches, tags or history). ``full_clone: true``
+    # keeps a complete clone instead — for a source whose tooling needs git history.
+    full_clone: bool = False
     # The catalog (a Claude plugin marketplace) whose ``sha`` this source's ``ref`` came
     # from. ``agentry update`` leaves such a pin in place and says so; re-running
     # ``agentry add <plugin>`` takes the marketplace's current pin (ADR-002 M1).

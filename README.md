@@ -468,7 +468,7 @@ Grouped by what you're trying to do. Full reference with every flag:
 
 | Command | What it does |
 |---|---|
-| `agentry source add NAME LOCATION [--ref R] [--local] [--subdir DIR]` | Register a repo — or, with `--local`, a folder on this machine — and install from it. Browser "tree" URLs from GitHub, GitLab and Bitbucket are accepted and tidied up automatically. |
+| `agentry source add NAME LOCATION [--ref R] [--local] [--subdir DIR] [--full-clone]` | Register a repo — or, with `--local`, a folder on this machine — and install from it. Browser "tree" URLs from GitHub, GitLab and Bitbucket are accepted and tidied up automatically. Only the pinned commit of the one ref is downloaded (no history, other branches or tags); `--full-clone` (or `full_clone: true` on the source) keeps the whole repo. |
 | `agentry source remove NAME` / `source list` | Detach or list sources. |
 | `agentry catalog add NAME LOCATION` / `catalog list` / `catalog remove NAME` | Manage the catalogs that `add` and `search` resolve names against. |
 | `agentry target add NAME` / `target list` | Install or browse a shared **driver** definition published by a catalog, so a new tool works without you writing config. |
