@@ -1,6 +1,9 @@
 """Download and pin sources into the local store (``.agentry/``).
 
-* **git** sources are cloned once, then checked out (detached) at an exact commit.
+* **git** sources are fetched once, then checked out (detached) at an exact commit. By
+  default the store clone is shallow and single-ref: only the one commit being installed is
+  downloaded (``--depth 1``, no other branches, no tags). ``full_clone: true`` on a source
+  keeps a complete clone with every branch, tag and the whole history.
 * **local** sources are symlinked into the store and content-hashed.
 
 Resolution returns the exact identifier recorded in the lockfile:
@@ -129,23 +132,39 @@ def _resolve_git(source: Source, dest: Path, pinned: str | None) -> LockEntry:
         # The configured url moved (a fork, a renamed repo): the cached clone belongs to the
         # old origin, and fetching it would silently install the old repo's content.
         _remove(dest)
-    if not (dest / ".git").is_dir():
+    fresh = not (dest / ".git").is_dir()
+    if fresh:
         if dest.exists() or dest.is_symlink():
             _remove(dest)
-        _git(["clone", "--quiet", source.url, str(dest)])
-    elif pinned is None or not _has_commit(dest, pinned):
-        # Only reach the network when the lock can't be satisfied locally: no pin (update,
-        # a changed url/ref, a new source) or the pinned commit isn't in the clone yet.
-        # With the pin present, sync/status/doctor/--frozen stay fully offline.
-        _git(["fetch", "--quiet", "--tags", "--force", "origin"], cwd=dest)
-    # After a fresh clone or a fetch, a pin that's still missing was force-pushed away.
+        if source.full_clone:
+            _git(["clone", "--quiet", source.url, str(dest)])
+        else:
+            # An empty repo with just the remote: the fetch below downloads only what's needed.
+            dest.mkdir(parents=True)
+            _git(["init", "--quiet"], cwd=dest)
+            _git(["remote", "add", "origin", source.url], cwd=dest)
+
+    sha: str | None = None
+    # Only reach the network when the lock can't be satisfied locally: no pin (update, a
+    # changed url/ref, a new source) or the pinned commit isn't in the clone yet. With the pin
+    # present, sync/status/doctor/--frozen stay fully offline.
+    need_fetch = pinned is None or not _has_commit(dest, pinned)
+    if source.full_clone:
+        if _is_shallow(dest):
+            # Switched from the default shallow clone to full_clone: fetch the rest, once.
+            _git(["fetch", "--quiet", "--unshallow", "--tags", "--force", "origin"], cwd=dest)
+        elif need_fetch and not fresh:
+            _git(["fetch", "--quiet", "--tags", "--force", "origin"], cwd=dest)
+    elif need_fetch:
+        sha = _fetch_shallow(dest, pinned or source.ref)
+    # After a fetch, a pin that's still missing was force-pushed away.
     if pinned is not None and not _has_commit(dest, pinned):
         raise ResolveError(
             f"source '{source.name}': locked commit {pinned[:12]} is no longer on origin "
             f"(force-pushed or deleted?). Run `{prog()} update {source.name}` to re-pin."
         )
 
-    sha = pinned or _resolve_git_sha(dest, source.ref)
+    sha = pinned or sha or _resolve_git_sha(dest, source.ref)
     _git(["checkout", "--quiet", "--detach", sha], cwd=dest)
     return LockEntry(
         name=source.name,
@@ -154,6 +173,32 @@ def _resolve_git(source: Source, dest: Path, pinned: str | None) -> LockEntry:
         ref=source.ref,
         resolved=sha,
     )
+
+
+def _fetch_shallow(clone: Path, want: str) -> str | None:
+    """Fetch only ``want`` (a branch, tag or full commit SHA) at depth 1, without tags.
+
+    Returns the fetched commit's SHA. If the server can't serve ``want`` directly — an
+    abbreviated SHA, or a server that refuses to fetch an unadvertised commit — fall back to
+    fetching every branch and tag and return ``None``, so the caller resolves the ref locally.
+    """
+    try:
+        _git(["fetch", "--quiet", "--depth", "1", "--no-tags", "origin", want], cwd=clone)
+    except ResolveError:
+        args = ["fetch", "--quiet", "--tags", "--force"]
+        if _is_shallow(clone):
+            args.append("--unshallow")
+        _git([*args, "origin"], cwd=clone)
+        return None
+    return _git(["rev-parse", "--verify", "FETCH_HEAD^{commit}"], cwd=clone)
+
+
+def _is_shallow(clone: Path) -> bool:
+    """Whether the store clone has truncated history (local, never raises)."""
+    try:
+        return _git(["rev-parse", "--is-shallow-repository"], cwd=clone) == "true"
+    except ResolveError:
+        return False
 
 
 def _has_commit(clone: Path, sha: str) -> bool:

@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Git sources are now downloaded as shallow, single-ref clones: only the commit being
+  installed (`--depth 1`), without other branches, tags or history. Set `full_clone: true`
+  on a source (or `agentry source add --full-clone`) to keep the complete repo; switching an
+  existing source to it unshallows the store clone on the next sync.
+
 ## [0.3.6] — 2026-11-19
 
 ### Fixed
