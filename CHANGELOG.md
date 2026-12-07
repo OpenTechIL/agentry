@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.7] — 2026-12-07
+
 ### Changed
 
 - Git sources are now downloaded as shallow, single-ref clones: only the commit being
