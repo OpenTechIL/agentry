@@ -44,7 +44,8 @@ and Windows installers all shipped it). It unpacks itself into a new temp folder
 and macOS security-scans the unpacked libraries each time because the folder is new.
 
 **Fix.** Update to 0.3.5 or later the way you installed it (`brew update && brew upgrade
-agentry`, or re-run the `install.sh` / `install.ps1` one-liner). Installers now ship a folder
+agentry`, or re-run the `install.sh` / `install.ps1` one-liner with Cosign on your PATH).
+Installers now ship a folder
 build that starts in about 0.2s. If you download by hand, take the `.tar.gz` / `.zip` instead of
 the bare binary. Check which one you have with `ls -l "$(command -v agentry)"`: the folder build
 is a link into a `lib/agentry/` (or Homebrew `libexec/`) folder.

@@ -66,6 +66,7 @@ def _release(root: Path, version: str, *, kind: str) -> Path:
             tar.add(stage / "agentry", arcname="agentry")
     sha = hashlib.sha256(asset.read_bytes()).hexdigest()
     (rel / "SHA256SUMS.txt").write_text(f"{sha}  {asset.name}\n", encoding="utf-8")
+    (rel / "SHA256SUMS.txt.cosign.bundle").write_text(f"v{version}\n", encoding="utf-8")
     return rel
 
 
@@ -76,8 +77,22 @@ def _run(tmp_path: Path, version: str, home: Path, **env: str) -> subprocess.Com
     local = script.replace(_BASE_LINE, f'base="file://{releases}/$tag"')
     path = tmp_path / "install-local.sh"
     path.write_text(local, encoding="utf-8")
+    tools = tmp_path / "tools"
+    tools.mkdir(exist_ok=True)
+    cosign = tools / "cosign"
+    cosign.write_text(
+        """#!/bin/sh
+set -eu
+[ "$1" = verify-blob ] && [ "$2" = --bundle ] && [ "$4" = --certificate-identity ]
+[ "$5" = "https://github.com/OpenTechIL/agentry/.github/workflows/release-binaries.yml@refs/tags/v$AGENTRY_VERSION" ]
+[ "$6" = --certificate-oidc-issuer ] && [ "$7" = "https://token.actions.githubusercontent.com" ]
+[ "$(cat "$3")" = "v$AGENTRY_VERSION" ] && [ -f "$8" ]
+""",
+        encoding="utf-8",
+    )
+    cosign.chmod(0o755)
     full_env = {
-        "PATH": os.environ["PATH"],
+        "PATH": f"{tools}{os.pathsep}{os.environ['PATH']}",
         "HOME": str(home),
         "AGENTRY_VERSION": version,
         **env,

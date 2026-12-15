@@ -31,6 +31,8 @@ config merges (hooks/MCP).
 
 ## Install
 
+The script installers require [Cosign](https://docs.sigstore.dev/cosign/system_config/installation/) on your PATH to verify the release.
+
 ```bash
 # macOS / Linux
 curl -fsSL https://raw.githubusercontent.com/OpenTechIL/agentry/main/install.sh | sh
