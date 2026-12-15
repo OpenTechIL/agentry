@@ -156,6 +156,9 @@ Pick whichever line matches your setup. All of them give you the same `agentry` 
 
 ### The quickest way (no Python needed)
 
+Install [Cosign](https://docs.sigstore.dev/cosign/system_config/installation/) and make it
+available on your `PATH` before running either installer.
+
 **macOS / Linux:**
 
 ```bash
@@ -170,7 +173,7 @@ irm https://raw.githubusercontent.com/OpenTechIL/agentry/main/install.ps1 | iex
 
 This downloads the right binary for your OS and CPU from the
 [latest release](https://github.com/OpenTechIL/agentry/releases/latest), verifies its
-checksum against `SHA256SUMS.txt`, and installs it to `~/.local/bin` (macOS/Linux) or
+checksum against a Sigstore-verified `SHA256SUMS.txt`, and installs it to `~/.local/bin` (macOS/Linux) or
 `%LOCALAPPDATA%\Programs\agentry` (Windows).
 
 Check it worked:
@@ -185,7 +188,7 @@ installer prints the exact line to add.
 <details>
 <summary><b>Optional environment variables</b></summary>
 
-- `AGENTRY_VERSION=<version>` — install a specific release instead of the latest.
+- `AGENTRY_VERSION=<version>` — install a specific release with a signed checksum manifest.
 - `AGENTRY_INSTALL_DIR=<dir>` — where the `agentry` command goes (default `~/.local/bin`).
 - `AGENTRY_LIB_DIR=<dir>` — where its program folder goes (`install.sh` only; default
   `lib/agentry` next to the install dir, so `~/.local/lib/agentry`).

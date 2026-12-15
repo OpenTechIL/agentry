@@ -90,3 +90,47 @@ def test_shipped_formula_renders_against_tarball_sums():
     out = render(template, "1.2.3", parse_sums(TARBALL_SUMS))
     assert 'version "1.2.3"' in out
     assert "0000000000000000" not in out
+
+
+@pytest.mark.parametrize("failure", [None, "missing", "rejected"])
+def test_renderer_requires_verified_manifest(tmp_path, monkeypatch, capsys, failure):
+    import subprocess
+
+    from scripts import render_homebrew
+
+    manifest = tmp_path / "SHA256SUMS.txt"
+    bundle = tmp_path / "SHA256SUMS.txt.cosign.bundle"
+    template = tmp_path / "agentry.rb"
+    manifest.write_text(SUMS, encoding="utf-8")
+    template.write_text(TEMPLATE, encoding="utf-8")
+    if failure != "missing":
+        bundle.write_text("fixture", encoding="utf-8")
+
+    def verify(command, *, check, stdout):
+        assert command == [
+            "cosign",
+            "verify-blob",
+            "--bundle",
+            str(bundle),
+            "--certificate-identity",
+            "https://github.com/OpenTechIL/agentry/.github/workflows/release-binaries.yml"
+            "@refs/tags/v1.2.3",
+            "--certificate-oidc-issuer",
+            "https://token.actions.githubusercontent.com",
+            "--",
+            str(manifest),
+        ]
+        assert check
+        if not bundle.exists() or failure == "rejected":
+            raise subprocess.CalledProcessError(1, command)
+
+    monkeypatch.setattr(render_homebrew.subprocess, "run", verify)
+    result = render_homebrew.main(["1.2.3", str(manifest), str(bundle), str(template)])
+    captured = capsys.readouterr()
+    if failure:
+        assert result == 1
+        assert captured.out == ""
+        assert "signature verification failed" in captured.err
+    else:
+        assert result == 0
+        assert 'version "1.2.3"' in captured.out

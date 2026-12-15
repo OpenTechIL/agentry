@@ -150,12 +150,17 @@ Codespaces/devcontainers. Reference it once published:
 Every release asset is signed with [cosign](https://docs.sigstore.dev/) **keyless** in
 `release-binaries.yml`, using the workflow's GitHub OIDC identity — no certificates, private
 keys, or CI secrets. Each asset gets a self-contained `<asset>.cosign.bundle` (signature +
-Fulcio certificate + Rekor transparency-log entry) attached to the release. Verify a download:
+Fulcio certificate + Rekor transparency-log entry) attached to the release. The shell and
+PowerShell installers and the Homebrew publishing job verify the signed checksum manifest
+before using it. The certificate must identify this workflow at the selected release tag
+and come from GitHub Actions' OIDC issuer. Releases without a valid manifest bundle cannot
+be installed by these scripts. To verify an asset manually, substitute its exact tag for
+`v<version>`:
 
 ```sh
 cosign verify-blob \
   --bundle agentry-<version>-linux-x86_64.cosign.bundle \
-  --certificate-identity-regexp '^https://github.com/OpenTechIL/agentry/\.github/workflows/release-binaries\.yml@.*' \
+  --certificate-identity 'https://github.com/OpenTechIL/agentry/.github/workflows/release-binaries.yml@refs/tags/v<version>' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
   agentry-<version>-linux-x86_64
 ```

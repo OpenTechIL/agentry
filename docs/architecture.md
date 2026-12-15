@@ -989,3 +989,8 @@ GitHub releases and request a signing identity. Tap publishing runs after the re
 in the separate `homebrew-release` environment, which holds the tap credential.
 See [release repository setup](https://github.com/OpenTechIL/agentry/blob/main/packaging/README.md#release-repository-setup) for the
 required GitHub rulesets and reviewer protections.
+
+Install scripts and Homebrew publishing verify `SHA256SUMS.txt` with Cosign before
+using its hashes. Verification requires the release workflow's exact certificate
+identity at the selected tag and the GitHub Actions OIDC issuer. Installers then
+check the asset against the verified manifest before installing it.

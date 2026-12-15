@@ -28,20 +28,24 @@ if ($version -eq 'latest') {
 } else {
   $tag = "v$($version.TrimStart('v'))"
 }
+if ($tag -cnotmatch '\Av[0-9]+\.[0-9]+\.[0-9]+\z') { throw "invalid release tag" }
+$cosign = Get-Command cosign -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+if (-not $cosign) { throw "install Cosign and put it on PATH to verify releases" }
 $version_no_v = $tag.TrimStart('v')
 $base  = "https://github.com/$Repo/releases/download/$tag"
 
 $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ([System.IO.Path]::GetRandomFileName())
 New-Item -ItemType Directory -Path $tmp | Out-Null
 try {
-  Invoke-WebRequest "$base/SHA256SUMS.txt" -OutFile "$tmp\SHA256SUMS.txt"
+  Invoke-WebRequest -UseBasicParsing "$base/SHA256SUMS.txt" -OutFile "$tmp\SHA256SUMS.txt"
+  Invoke-WebRequest -UseBasicParsing "$base/SHA256SUMS.txt.cosign.bundle" -OutFile "$tmp\SHA256SUMS.txt.cosign.bundle"
+  & $cosign.Source verify-blob --bundle "$tmp\SHA256SUMS.txt.cosign.bundle" `
+    --certificate-identity "https://github.com/$Repo/.github/workflows/release-binaries.yml@refs/tags/$tag" `
+    --certificate-oidc-issuer "https://token.actions.githubusercontent.com" "$tmp\SHA256SUMS.txt"
+  if ($LASTEXITCODE -ne 0) { throw "checksum signature verification failed for $tag" }
   $sums = Get-Content "$tmp\SHA256SUMS.txt"
 
-  # Prefer the one-folder zip (0.3.5 and later). Otherwise use the single-file exe.
-  # Release assets were named agy-<version>-<target>.exe before 0.1.4: that name is tried
-  # last, so this script can still install releases older than 0.1.4, which only published
-  # agy-* assets. (Copies of this script older than 0.1.4 can't install current releases:
-  # those no longer publish agy-* assets.)
+  # Prefer the one-folder zip, with a fallback for signed releases with only an exe.
   $asset = $null
   foreach ($candidate in @("agentry-$version_no_v-$target.zip", "agentry-$version_no_v-$target.exe", "agy-$version_no_v-$target.exe")) {
     if ($sums -match "  $([regex]::Escape($candidate))$") { $asset = $candidate; break }
@@ -51,7 +55,7 @@ try {
   Write-Host "Downloading $asset ($tag)…"
   # Saved under the asset's own name: Expand-Archive refuses a file without a .zip suffix.
   $download = Join-Path $tmp $asset
-  Invoke-WebRequest "$base/$asset" -OutFile $download
+  Invoke-WebRequest -UseBasicParsing "$base/$asset" -OutFile $download
 
   $line = Select-String -Path "$tmp\SHA256SUMS.txt" -Pattern "  $([regex]::Escape($asset))$" | Select-Object -First 1
   if (-not $line) { throw "no checksum entry for $asset" }

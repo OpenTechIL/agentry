@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Render the Homebrew formula for a release: fill version + per-target sha256.
 
-Usage:  python scripts/render_homebrew.py <version> <sha256sums-path> <template-path>
+Usage:  python scripts/render_homebrew.py <version> <sha256sums-path> <bundle> <template-path>
 
-Reads the placeholder formula (packaging/homebrew/agentry.rb) and the release's
+Verifies the release manifest with Cosign, then reads the placeholder formula (packaging/homebrew/agentry.rb) and the release's
 SHA256SUMS.txt, then prints the rendered formula to stdout with:
   * the `version "…"` line set to <version>, and
   * each `sha256 "0000…"` placeholder replaced by the real hash of the asset
@@ -17,6 +17,7 @@ named in the url line just above it.
 from __future__ import annotations
 
 import re
+import subprocess
 import sys
 
 # url "…/agentry-#{version}-<target>[.tar.gz]" — the template uses #{version}
@@ -76,13 +77,44 @@ def render(template: str, version: str, sums: dict[str, str]) -> str:
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 3:
+    if len(argv) != 4:
         print(
-            "usage: python scripts/render_homebrew.py <version> <sha256sums-path> <template-path>",
+            "usage: python scripts/render_homebrew.py <version> <sha256sums-path> <bundle> <template-path>",
             file=sys.stderr,
         )
         return 2
-    version, sums_path, template_path = argv
+    version, sums_path, bundle_path, template_path = argv
+    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
+        print("error: invalid release version", file=sys.stderr)
+        return 2
+
+    identity = (
+        "https://github.com/OpenTechIL/agentry/.github/workflows/release-binaries.yml"
+        f"@refs/tags/v{version}"
+    )
+    try:
+        subprocess.run(  # noqa: S603 - Fixed verifier with separate arguments.
+            [  # noqa: S607 - Resolve the installed verifier from PATH.
+                "cosign",
+                "verify-blob",
+                "--bundle",
+                bundle_path,
+                "--certificate-identity",
+                identity,
+                "--certificate-oidc-issuer",
+                "https://token.actions.githubusercontent.com",
+                "--",
+                sums_path,
+            ],
+            check=True,
+            stdout=sys.stderr,
+        )
+    except (OSError, subprocess.CalledProcessError) as exc:
+        print(
+            f"error: checksum signature verification failed for v{version}: {exc}", file=sys.stderr
+        )
+        return 1
+
     with open(sums_path, encoding="utf-8") as f:
         sums = parse_sums(f.read())
     with open(template_path, encoding="utf-8") as f:

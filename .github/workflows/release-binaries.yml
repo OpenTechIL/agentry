@@ -205,7 +205,7 @@ jobs:
             -DestinationPath "agentry-$env:VERSION-windows-x86_64.zip"
 
       # install.ps1 end to end: serve this build's zip from a local HTTP server, point a
-      # copy of the script at it, install, and run the result and an alias shim.
+      # copy of the script at it, and exercise both Cosign exit paths with a test stub.
       - name: Test install.ps1
         if: matrix.target == 'windows-x86_64'
         shell: pwsh
@@ -219,6 +219,21 @@ jobs:
           Copy-Item $zip $rel
           $h = (Get-FileHash "$rel\$zip" -Algorithm SHA256).Hash.ToLower()
           Set-Content "$rel\SHA256SUMS.txt" "$h  $zip"
+          Set-Content "$rel\SHA256SUMS.txt.cosign.bundle" "test bundle"
+          New-Item -ItemType Directory -Force test-tools | Out-Null
+          @'
+          @echo off
+          if not "%~1"=="verify-blob" exit /b 2
+          if not "%~2"=="--bundle" exit /b 2
+          if not exist "%~3" exit /b 2
+          if not "%~4"=="--certificate-identity" exit /b 2
+          if not "%~5"=="https://github.com/OpenTechIL/agentry/.github/workflows/release-binaries.yml@refs/tags/v%AGENTRY_VERSION%" exit /b 2
+          if not "%~6"=="--certificate-oidc-issuer" exit /b 2
+          if not "%~7"=="https://token.actions.githubusercontent.com" exit /b 2
+          if not exist "%~8" exit /b 2
+          exit /b %TEST_COSIGN_EXIT%
+          '@ | Set-Content test-tools\cosign.cmd -Encoding ASCII
+          $env:Path = "$PWD\test-tools;$env:Path"
           $line = '$base  = "https://github.com/$Repo/releases/download/$tag"'
           $script = Get-Content install.ps1 -Raw
           if (-not $script.Contains($line)) { throw "install.ps1 no longer has the line this step redirects" }
@@ -228,6 +243,18 @@ jobs:
           try {
             $env:AGENTRY_VERSION = $v
             $env:AGENTRY_INSTALL_DIR = "$PWD\test-install"
+            $env:TEST_COSIGN_EXIT = '1'
+            $rejected = $false
+            try {
+              ./test-install.ps1
+            } catch {
+              if ($_.Exception.Message -notlike 'checksum signature verification failed*') { throw }
+              $rejected = $true
+            }
+            if (-not $rejected -or (Test-Path $env:AGENTRY_INSTALL_DIR)) {
+              throw "installer did not reject a failed signature before installation"
+            }
+            $env:TEST_COSIGN_EXIT = '0'
             ./test-install.ps1
             if (-not (Test-Path "test-install\_internal")) { throw "_internal was not installed" }
             & "test-install\agentry.exe" version
@@ -236,7 +263,7 @@ jobs:
             if ($LASTEXITCODE) { throw "agyx.cmd exited $LASTEXITCODE" }
           } finally {
             Stop-Process $srv
-            Remove-Item -Recurse -Force relsrv, test-install, test-install.ps1
+            Remove-Item -Recurse -Force relsrv, test-install, test-install.ps1, test-tools -ErrorAction SilentlyContinue
           }
 
       # --- macOS: tarball + per-user .pkg installer (~/.local), from ./dist/agentry/ ---
@@ -359,19 +386,21 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      - name: Download SHA256SUMS.txt from the release
+      - name: Install cosign
+        uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
+      - name: Download signed checksums from the release
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.validate.outputs.version }}
         run: |
           gh release download "v${VERSION}" \
-            --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS.txt
-      - name: Render formula
+            --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS.txt --pattern SHA256SUMS.txt.cosign.bundle
+      - name: Verify checksums and render formula
         env:
           VERSION: ${{ needs.validate.outputs.version }}
         run: |
           python3 scripts/render_homebrew.py \
-            "$VERSION" SHA256SUMS.txt \
+            "$VERSION" SHA256SUMS.txt SHA256SUMS.txt.cosign.bundle \
             packaging/homebrew/agentry.rb > agentry.rb
       - name: Push to tap
         env:
