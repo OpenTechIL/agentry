@@ -103,8 +103,21 @@ jobs:
           echo "::error::Timed out waiting for CI on main for the tagged commit"
           exit 1
 
-  build:
+  dependency-scan:
     needs: validate
+    name: Scan locked dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/dependency-scan
+
+  build:
+    needs: [validate, dependency-scan]
     permissions:
       contents: read
     name: Build ${{ matrix.target }}

@@ -7,3 +7,4 @@
 - Verified the published v0.3.7 manifest with Cosign and rejected signer, issuer, tag, and manifest tampering. The Windows installer smoke test was updated for CI and was outside local verification.
 - Release packaging pins nFPM 2.41.3 and Inno Setup 6.7.4 to upstream SHA-256 digests. The isolated build pins Hatchling and its transitive dependencies, including editables, and requires build hashes with uv 0.13.15.
 - Verified both upstream installer downloads against their pinned digests, the Linux tamper rejection, the frozen PyInstaller environment, and the targeted release/version tests. Native package builds were outside local verification.
+- CI scans locked runtime and build dependencies on PRs, main pushes, and daily. Releases require a fresh scan with pinned Grype before building. The live scan reported two non-blocking setuptools advisories. Verified with 23 targeted tests.

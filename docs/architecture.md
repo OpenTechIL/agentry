@@ -999,3 +999,21 @@ The release build uses a pinned uv version and requires hashes for isolated Pyth
 build dependencies, including Hatchling's editable-build requirements. The Linux
 and Windows jobs verify the pinned nFPM and Inno Setup downloads before running
 either installer. When updating the tools, take hashes from the upstream releases.
+
+### Dependency vulnerability scans
+
+CI scans on pull requests, pushes to `main`, and daily. Tagged releases run a
+fresh scan before the build matrix starts. The shared scan exports the locked
+runtime and packaging dependencies across supported platforms and adds the
+isolated build constraints from `uv.lock`. Grype reports all matches. High and
+critical matches with a published fix fail the job, as do scanner and database
+errors.
+
+Upgrade the affected package and refresh the lockfile. For a false positive or
+temporarily accepted risk, open a reviewed PR to
+`.github/dependency-scan-exceptions.json` with the exact Grype advisory `id`,
+`package`, installed `version`, accountable `owner`, `reason` with a tracking
+issue and mitigation, and `expires` in ISO `YYYY-MM-DD` format. The exception
+applies through that date in UTC and remains visible in scan output. Remove it
+once resolved. Track high and critical findings without a published fix for
+reassessment when the database changes.

@@ -1,0 +1,24 @@
+name: Scan locked Python dependencies
+description: Check runtime and build dependencies against the current Grype database
+runs:
+  using: composite
+  steps:
+    - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      with:
+        version: "0.13.15"
+        enable-cache: false
+    - shell: bash
+      env:
+        GRYPE_CHECK_FOR_APP_UPDATE: "false"
+        GRYPE_DB_REQUIRE_UPDATE_CHECK: "true"
+      run: |
+        set -euo pipefail
+        work=$(mktemp -d)
+        trap 'rm -rf "$work"' EXIT
+        curl -fsSL --max-time 60 https://github.com/anchore/grype/releases/download/v0.122.1/grype_0.122.1_linux_amd64.tar.gz -o "$work/grype.tar.gz"
+        printf '%s  %s\n' 'f1ba7e2917ee1395618de20a98da0aa7c0fb1788927797651047c50502a37538' "$work/grype.tar.gz" | sha256sum --check --strict
+        tar -xzf "$work/grype.tar.gz" -C "$work" grype
+        uv export --locked --no-dev --extra build --no-emit-project --format cyclonedx1.5 > "$work/runtime.json"
+        python3 scripts/dependency_scan.py inventory "$work/runtime.json" > "$work/dependencies.json"
+        GRYPE_DB_CACHE_DIR="$work/db" "$work/grype" "sbom:$work/dependencies.json" -o json > "$work/report.json"
+        python3 scripts/dependency_scan.py gate "$work/report.json"

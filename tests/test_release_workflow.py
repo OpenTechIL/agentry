@@ -102,7 +102,8 @@ def test_release_workflow_permissions_and_shell_inputs() -> None:
     assert JOBS["validate"]["if"] == (
         "github.event_name == 'workflow_dispatch' || (github.event.created && !github.event.deleted)"
     )
-    assert JOBS["build"]["needs"] == "validate"
+    assert set(JOBS["build"]["needs"]) == {"validate", "dependency-scan"}
+    assert JOBS["dependency-scan"]["needs"] == "validate"
     assert JOBS["release"]["needs"] == "build"
     assert set(JOBS["homebrew"]["needs"]) == {"validate", "release"}
     assert JOBS["release"]["environment"] == "release"
@@ -150,3 +151,12 @@ def test_linux_packaging_rejects_tampered_nfpm_before_install(tmp_path: Path) ->
     assert result.returncode != 0
     assert "FAILED" in result.stdout
     assert not (tmp_path / "executed-installer").exists()
+
+
+def test_ci_and_release_share_the_read_only_dependency_scan() -> None:
+    ci = YAML(typ="safe").load(WORKFLOW.with_name("ci.yml").read_text(encoding="utf-8"))
+    assert {"pull_request", "schedule"} <= ci["on"].keys()
+    for job in (ci["jobs"]["dependency-scan"], JOBS["dependency-scan"]):
+        assert job["permissions"] == {"contents": "read"}
+        assert job["steps"][0]["with"]["persist-credentials"] is False
+        assert job["steps"][-1]["uses"] == "./.github/actions/dependency-scan"
