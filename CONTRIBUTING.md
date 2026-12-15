@@ -119,22 +119,15 @@ don't need to do anything beyond opening a green PR.
 There is **no PyPI channel** — the `agentry` name on PyPI belongs to an unrelated project.
 GitHub Releases (binaries + native installers) is the sole distribution route.
 
-**Releasing.** Bump the version and tag in one step:
+**Releasing.** Run `python scripts/bump.py X.Y.Z` on a release branch and open a PR with
+the resulting commit. The script also creates a local annotated tag. Once the PR is
+merged, wait for the **CI** push run on `main` to pass for the release commit. If the
+merge changed the commit SHA, recreate the unpublished local tag at the tested commit.
 
-```bash
-python scripts/bump.py X.Y.Z   # edits pyproject + __init__ + CHANGELOG, runs `uv lock`, commits, tags vX.Y.Z
-git push --follow-tags
-```
-
-`bump.py` refreshes `uv.lock` (which records agentry's own version) and commits it with the
-release, so CI's `uv lock --check` passes on the tagged commit. If `uv lock` fails, nothing is
-committed. Fix the problem and re-run, or discard the version edits with `git checkout -- .`.
-
-Pushing the `vX.Y.Z` tag fires **Release Binaries** (`release-binaries.yml`): it freezes the
-`agentry` binary for Windows/macOS/Linux, builds the native installers (`.pkg`, `.exe`,
-`.deb`, `.rpm`), signs every asset with cosign, attaches them plus `SHA256SUMS.txt` to the
-GitHub Release, and pushes a refreshed formula to `OpenTechIL/homebrew-tap`. See
-[packaging/README.md](packaging/README.md).
+Push only the release tag with `git push origin refs/tags/vX.Y.Z`. **Release Binaries**
+validates the tag and checks CI before packaging. Approve the `release` deployment to
+sign and publish the GitHub assets, then approve the `homebrew-release` deployment to
+update the tap. See [release repository setup](packaging/README.md#release-repository-setup).
 
 Note `scripts/bump.py` edits `pyproject.toml`, `src/agentry/__init__.py`, `CHANGELOG.md` and
 `uv.lock` only. It does not touch the docs, so keep version references there generic.

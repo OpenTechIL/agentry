@@ -42,11 +42,71 @@ on:
     tags: ["v*"]
   workflow_dispatch:
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
+  validate:
+    name: Validate release ref and CI
+    if: github.event_name == 'workflow_dispatch' || (github.event.created && !github.event.deleted)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      version: ${{ steps.gate.outputs.version }}
+    steps:
+      - name: Check release tag and main CI
+        id: gate
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LC_ALL: C
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF_TYPE" != tag ]]; then
+            # Manual branch builds are dry runs.
+            [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]
+            exit
+          fi
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Release tags must have the form vX.Y.Z"
+            exit 1
+          fi
+
+          repo="repos/$GITHUB_REPOSITORY"
+          comparison=$(timeout 30s gh api "$repo/compare/$GITHUB_SHA...main" --jq '.status')
+          if [[ "$comparison" != ahead && "$comparison" != identical ]]; then
+            echo "::error::The tagged commit must be reachable from main"
+            exit 1
+          fi
+
+          # A tag and its main commit may arrive together. Wait for the push CI
+          # run for this exact commit, including when it has not appeared yet.
+          deadline=$((SECONDS + 2400))
+          while (( SECONDS < deadline )); do
+            result=$(timeout 30s gh api --method GET "$repo/actions/workflows/ci.yml/runs" \
+              -f branch=main -f event=push -f head_sha="$GITHUB_SHA" -F per_page=100 \
+              --jq '.workflow_runs | max_by(.run_number) | select(.status == "completed") | .conclusion')
+            case "$result" in
+              success)
+                printf 'version=%s\n' "${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+                exit 0
+                ;;
+              '') sleep 30 ;;
+              *)
+                echo "::error::CI on main did not succeed for the tagged commit"
+                exit 1
+                ;;
+            esac
+          done
+          echo "::error::Timed out waiting for CI on main for the tagged commit"
+          exit 1
+
   build:
+    needs: validate
+    permissions:
+      contents: read
     name: Build ${{ matrix.target }}
     runs-on: ${{ matrix.runner }}
     strategy:
@@ -63,6 +123,8 @@ jobs:
           - { runner: windows-latest, target: windows-x86_64,  ext: ".exe", pyarch: "" }
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - name: Install uv
         uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         with:
@@ -71,7 +133,7 @@ jobs:
         if: matrix.pyarch == 'x86_64'
         run: sudo softwareupdate --install-rosetta --agree-to-license || true
       # --frozen: build from exactly the committed uv.lock, never re-resolve. CI (--locked /
-      # `uv lock --check`) guarantees that lock matches pyproject.toml before a tag exists.
+      # `uv lock --check`) verifies the lock against pyproject.toml on the tagged commit.
       - name: Build binaries
         shell: bash
         run: |
@@ -95,12 +157,19 @@ jobs:
       - name: Resolve version
         id: ver
         shell: bash
+        env:
+          RELEASE_VERSION: ${{ needs.validate.outputs.version }}
         run: |
-          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
-            echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
-          else
-            echo "version=$(./dist/agentry/agentry${{ matrix.ext }} version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+          set -euo pipefail
+          version="$RELEASE_VERSION"
+          if [[ "$GITHUB_REF_TYPE" != tag ]]; then
+            version=$(./dist/agentry/agentry${{ matrix.ext }} version | awk '{print $2}')
           fi
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Invalid build version"
+            exit 1
+          fi
+          printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
 
       # --- Linux: native packages (.deb / .rpm) + tarball, from ./dist/agentry/ ---
       - name: Build Linux packages
@@ -123,23 +192,27 @@ jobs:
       - name: Build Windows installer
         if: matrix.target == 'windows-x86_64'
         shell: pwsh
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
         run: |
           choco install innosetup --no-progress -y
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" `
-            "/DMyAppVersion=${{ steps.ver.outputs.version }}" `
+            "/DMyAppVersion=$env:VERSION" `
             packaging\windows\agentry.iss
           # Keep every release asset flat at the repo root for a clean upload.
           Move-Item dist\agentry-*-setup.exe .
           Compress-Archive -Path dist\agentry `
-            -DestinationPath "agentry-${{ steps.ver.outputs.version }}-windows-x86_64.zip"
+            -DestinationPath "agentry-$env:VERSION-windows-x86_64.zip"
 
       # install.ps1 end to end: serve this build's zip from a local HTTP server, point a
       # copy of the script at it, install, and run the result and an alias shim.
       - name: Test install.ps1
         if: matrix.target == 'windows-x86_64'
         shell: pwsh
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
         run: |
-          $v = "${{ steps.ver.outputs.version }}"
+          $v = $env:VERSION
           $zip = "agentry-$v-windows-x86_64.zip"
           $rel = "relsrv\v$v"
           New-Item -ItemType Directory -Force $rel | Out-Null
@@ -204,12 +277,16 @@ jobs:
 
       - name: Rename raw binary
         shell: bash
-        run: mv "dist-onefile/agentry${{ matrix.ext }}" "agentry-${{ steps.ver.outputs.version }}-${{ matrix.target }}${{ matrix.ext }}"
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: mv "dist-onefile/agentry${{ matrix.ext }}" "agentry-${VERSION}-${{ matrix.target }}${{ matrix.ext }}"
       - name: Smoke test
         shell: bash
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
         run: |
           set -euo pipefail
-          ./agentry-${{ steps.ver.outputs.version }}-${{ matrix.target }}${{ matrix.ext }} version
+          "./agentry-${VERSION}-${{ matrix.target }}${{ matrix.ext }}" version
           if [ "${{ runner.os }}" = "Windows" ]; then
             ./dist/agentry/agentry.exe version
           else
@@ -233,6 +310,7 @@ jobs:
   release:
     name: Publish GitHub Release
     needs: build
+    environment: release
     # Both checks, not just ref_type: a workflow_dispatch started on a tag also has
     # ref_type == 'tag', and a dispatch must never sign, publish a Release or push the tap.
     if: github.event_name == 'push' && github.ref_type == 'tag'
@@ -270,7 +348,8 @@ jobs:
 
   homebrew:
     name: Publish Homebrew formula
-    needs: release
+    needs: [validate, release]
+    environment: homebrew-release
     # Same guard as `release` (dispatch on a tag must never publish the tap).
     if: github.event_name == 'push' && github.ref_type == 'tag'
     runs-on: ubuntu-latest
@@ -278,29 +357,31 @@ jobs:
       contents: read   # read SHA256SUMS.txt off this repo's release
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - name: Resolve version
-        id: ver
-        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+        with:
+          persist-credentials: false
       - name: Download SHA256SUMS.txt from the release
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.validate.outputs.version }}
         run: |
-          gh release download "v${{ steps.ver.outputs.version }}" \
-            --repo "${{ github.repository }}" --pattern SHA256SUMS.txt
+          gh release download "v${VERSION}" \
+            --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS.txt
       - name: Render formula
+        env:
+          VERSION: ${{ needs.validate.outputs.version }}
         run: |
           python3 scripts/render_homebrew.py \
-            "${{ steps.ver.outputs.version }}" SHA256SUMS.txt \
+            "$VERSION" SHA256SUMS.txt \
             packaging/homebrew/agentry.rb > agentry.rb
       - name: Push to tap
         env:
-          VERSION: ${{ steps.ver.outputs.version }}
+          VERSION: ${{ needs.validate.outputs.version }}
           TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
         run: |
           set -euo pipefail
           if [ -z "${TAP_TOKEN}" ]; then
             echo "HOMEBREW_TAP_TOKEN not set — skipping tap publish."
-            echo "Create OpenTechIL/homebrew-tap and add the secret to enable this (see packaging/README.md)."
+            echo "Configure the homebrew-release environment secret to enable this (see packaging/README.md)."
             exit 0
           fi
           git clone --depth 1 \

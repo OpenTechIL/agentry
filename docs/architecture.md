@@ -975,3 +975,17 @@ gitignore.py    ensure .agentry/ is ignored
   opt-in. What remains is choosing it *automatically* when the filesystem refuses symlinks
   (Windows without Developer Mode); today `symlink_to` fails there instead of falling back.
 - **TUI** — a Textual front-end over this same core (browse/toggle/sync).
+
+
+## Release pipeline
+
+The binary release workflow gates tagged builds on a `vX.Y.Z` tag, a commit reachable
+from `main`, and a successful push run of `ci.yml` for that exact commit on `main`.
+The gate waits up to 40 minutes for CI. Manual branch builds remain dry runs.
+Manual tag builds use the same gate and also remain dry runs.
+
+The build matrix has read-only repository access. Only the `release` job can write
+GitHub releases and request a signing identity. Tap publishing runs after the release
+in the separate `homebrew-release` environment, which holds the tap credential.
+See [release repository setup](https://github.com/OpenTechIL/agentry/blob/main/packaging/README.md#release-repository-setup) for the
+required GitHub rulesets and reviewer protections.
