@@ -5,3 +5,5 @@
 - Verified with the release workflow, version bump, and Homebrew renderer tests plus targeted Ruff checks. GitHub-hosted deployment was outside the verification scope.
 - Install scripts and Homebrew formula generation require Sigstore verification of the checksum manifest against the exact release tag and GitHub Actions issuer. Installers need Cosign on PATH, and the devcontainer feature provisions a digest-pinned verifier when needed.
 - Verified the published v0.3.7 manifest with Cosign and rejected signer, issuer, tag, and manifest tampering. The Windows installer smoke test was updated for CI and was outside local verification.
+- Release packaging pins nFPM 2.41.3 and Inno Setup 6.7.4 to upstream SHA-256 digests. The isolated build pins Hatchling and its transitive dependencies, including editables, and requires build hashes with uv 0.13.15.
+- Verified both upstream installer downloads against their pinned digests, the Linux tamper rejection, the frozen PyInstaller environment, and the targeted release/version tests. Native package builds were outside local verification.

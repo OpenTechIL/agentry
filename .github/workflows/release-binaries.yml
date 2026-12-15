@@ -128,7 +128,8 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         with:
-          enable-cache: true
+          version: "0.13.15"
+          enable-cache: false
       - name: Ensure Rosetta 2 (macOS x86_64 cross build)
         if: matrix.pyarch == 'x86_64'
         run: sudo softwareupdate --install-rosetta --agree-to-license || true
@@ -136,6 +137,9 @@ jobs:
       # `uv lock --check`) verifies the lock against pyproject.toml on the tagged commit.
       - name: Build binaries
         shell: bash
+        env:
+          UV_REQUIRE_BUILD_HASHES: "true"
+          UV_NO_CACHE: "true"
         run: |
           set -euo pipefail
           pyi() {
@@ -177,8 +181,12 @@ jobs:
         env:
           VERSION: ${{ steps.ver.outputs.version }}
         run: |
-          curl -fsSL "https://github.com/goreleaser/nfpm/releases/download/v2.41.3/nfpm_2.41.3_amd64.deb" -o /tmp/nfpm.deb
-          sudo dpkg -i /tmp/nfpm.deb
+          set -euo pipefail
+          nfpm_deb="$RUNNER_TEMP/nfpm_2.41.3_amd64.deb"
+          curl -fsSL "https://github.com/goreleaser/nfpm/releases/download/v2.41.3/nfpm_2.41.3_amd64.deb" -o "$nfpm_deb"
+          # From the nFPM v2.41.3 checksums.txt release asset.
+          printf '%s  %s\n' 'f92bf886c0f96767abcdc17195449faadb93fb20105532609820a412b4b2a46f' "$nfpm_deb" | sha256sum --check --strict
+          sudo dpkg -i "$nfpm_deb"
           nfpm package -f packaging/nfpm.yaml -p deb -t .
           nfpm package -f packaging/nfpm.yaml -p rpm -t .
           tar -czf "agentry-${VERSION}-linux-x86_64.tar.gz" -C dist agentry
@@ -195,10 +203,20 @@ jobs:
         env:
           VERSION: ${{ steps.ver.outputs.version }}
         run: |
-          choco install innosetup --no-progress -y
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" `
+          $installer = Join-Path $env:RUNNER_TEMP 'innosetup-6.7.4.exe'
+          $innoDir = Join-Path $env:RUNNER_TEMP 'inno-6.7.4'
+          Invoke-WebRequest 'https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe' -OutFile $installer
+          # SHA-256 published for this asset by JRSoftware's GitHub release.
+          if ((Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash -ne 'a549929319f9120716677c685535ca4671e4b937b5fdc87e2585f32d8eb30e8c') {
+            throw 'Inno Setup installer checksum mismatch'
+          }
+          $setup = Start-Process -FilePath $installer -Wait -PassThru -ArgumentList `
+            '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', "/DIR=`"$innoDir`""
+          if ($setup.ExitCode -ne 0) { throw "Inno Setup installation failed ($($setup.ExitCode))" }
+          & (Join-Path $innoDir 'ISCC.exe') `
             "/DMyAppVersion=$env:VERSION" `
             packaging\windows\agentry.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed ($LASTEXITCODE)" }
           # Keep every release asset flat at the repo root for a clean upload.
           Move-Item dist\agentry-*-setup.exe .
           Compress-Archive -Path dist\agentry `

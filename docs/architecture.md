@@ -994,3 +994,8 @@ Install scripts and Homebrew publishing verify `SHA256SUMS.txt` with Cosign befo
 using its hashes. Verification requires the release workflow's exact certificate
 identity at the selected tag and the GitHub Actions OIDC issuer. Installers then
 check the asset against the verified manifest before installing it.
+
+The release build uses a pinned uv version and requires hashes for isolated Python
+build dependencies, including Hatchling's editable-build requirements. The Linux
+and Windows jobs verify the pinned nFPM and Inno Setup downloads before running
+either installer. When updating the tools, take hashes from the upstream releases.

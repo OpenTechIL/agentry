@@ -119,3 +119,34 @@ def test_release_workflow_permissions_and_shell_inputs() -> None:
             assert all(
                 expression.strip().startswith(("matrix.", "runner.")) for expression in expressions
             )
+
+
+@pytest.mark.skipif(not shutil.which("sha256sum") or os.name == "nt", reason="Linux runner tools")
+def test_linux_packaging_rejects_tampered_nfpm_before_install(tmp_path: Path) -> None:
+    for name, script in {
+        "curl": 'printf "tampered" > "$4"',
+        "sudo": 'touch "$RUNNER_TEMP/executed-installer"',
+    }.items():
+        tool = tmp_path / name
+        tool.write_text(f"#!/bin/sh\n{script}\n", encoding="utf-8")
+        tool.chmod(0o755)
+    step = next(
+        step for step in JOBS["build"]["steps"] if step.get("name") == "Build Linux packages"
+    )
+    result = subprocess.run(
+        ["bash", "-c", step["run"]],
+        cwd=tmp_path,
+        env={
+            **os.environ,
+            "PATH": f"{tmp_path}{os.pathsep}{os.environ['PATH']}",
+            "RUNNER_TEMP": str(tmp_path),
+        },
+        timeout=5,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert (tmp_path / "nfpm_2.41.3_amd64.deb").read_text(encoding="utf-8") == "tampered"
+    assert result.returncode != 0
+    assert "FAILED" in result.stdout
+    assert not (tmp_path / "executed-installer").exists()

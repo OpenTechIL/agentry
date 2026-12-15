@@ -102,6 +102,7 @@ target; the suffix-less file applies to every other target that supports the typ
   `uvx ruff format --check .`. CI runs the same checks on Python 3.10–3.13, plus a
   macOS and a Windows job on 3.12 (symlink behaviour differs there), and gates coverage
   at 85% — so a PR that drops coverage fails.
+- Use uv 0.13.15 or newer when working with the hashed build constraints.
 - **Changed a dependency in `pyproject.toml`? Run `uv lock` and commit the updated
   `uv.lock` in the same PR.** CI checks the lock with `uv lock --check` and fails if it's out of
   date. Release builds install exactly the committed lock (`--frozen`). Dependabot PRs update both
