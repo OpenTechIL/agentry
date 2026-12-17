@@ -2337,23 +2337,29 @@ _PLAN_PROMPT_LINES = 12
 
 
 def _invoke_agentry_in_process(args: list[str]) -> int:
-    """Run an agentry subcommand in this process (same version, no PATH lookup); its exit code."""
-    import click
+    """Run an agentry subcommand in this process (same version, no PATH lookup); its exit code.
 
+    Uses only typer's own exceptions: recent typer vendors click, so ``import click`` is not
+    guaranteed to work. A usage error is recognized by its ``exit_code`` + ``show()``.
+    """
     command = typer.main.get_command(app)
     try:
         rv = command.main(args=args, prog_name=prog(), standalone_mode=False)
-    except click.exceptions.Exit as exc:
+    except typer.Exit as exc:
         return int(exc.exit_code)
-    except click.ClickException as exc:
-        exc.show()
-        return int(exc.exit_code)
-    except click.exceptions.Abort:
+    except typer.Abort:
         err.print("[red]Aborted.[/red]")
         return 1
     except SystemExit as exc:
         code = exc.code
         return code if isinstance(code, int) else (0 if code is None else 1)
+    except Exception as exc:  # a usage error (bad option) from the parser
+        show = getattr(exc, "show", None)
+        code = getattr(exc, "exit_code", None)
+        if not callable(show) or not isinstance(code, int):
+            raise
+        show()
+        return code
     return rv if isinstance(rv, int) else 0
 
 

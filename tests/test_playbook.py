@@ -313,6 +313,13 @@ def test_agentry_step_runs_in_process_with_engine_var(project):
     assert ConfigStore.load(project).parsed().targets == ["codex"]
 
 
+def test_agentry_step_usage_error_fails_the_step(project):
+    f = _write(project / "p.yml", _pb([{"id": "bad", "agentry": ["init", "--no-such-flag"]}]))
+    out = _invoke("claude", str(f), "--yes")
+    assert out.exit_code == 2, out.output
+    assert "Step 'bad' failed" in out.output
+
+
 def test_failing_agentry_step_stops_the_run(project):
     f = _write(
         project / "p.yml",
