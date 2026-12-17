@@ -1,0 +1,164 @@
+# Playbooks
+
+A **playbook** is a file that sets up a project in steps. A step is a shell command, an
+agentry command, or a **prompt** that agentry sends to an agent CLI (Claude Code, …)
+running headless. Steps run in order, and each one must exit with code 0 before the next
+one starts.
+
+```bash
+agentry playbook claude setup.yml           # run with Claude Code as the engine
+agentry playbook setup.yml                  # engine = the project's only active target
+agentry playbook setup.yml --dry-run        # show the plan, run nothing
+agentry playbook claude setup.yml --var BUNDLE_DIR=kb --yes   # CI: no questions
+```
+
+!!! warning "A playbook runs code"
+    Steps run shell commands, and prompt steps let an agent edit files. agentry prints the
+    whole plan (every command and prompt, with variables filled in) and asks before it runs
+    anything. Only run playbooks you have read.
+
+## A complete example
+
+```yaml
+playbook: 1                      # format version (required)
+requires:
+  agentry: ">=0.4,<1"            # refuse to run on other agentry versions
+  engines: [claude]              # engines it was tested with (others get a warning)
+
+meta:
+  name: israel-tender-kb         # required
+  version: 1.0.0
+  description: LLM-Wiki knowledge base for tender work
+  authors: ["OpenTech IL"]
+  license: Apache-2.0
+  copyright: "© 2026 OpenTech IL"
+  homepage: https://github.com/OpenTechIL/playbooks
+  origin:
+    - https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f
+
+vars:
+  BUNDLE_DIR:
+    description: Folder for the knowledge bundle
+    default: kb
+  CLIENT:
+    description: Client name
+    pattern: "^[A-Za-z ]+$"
+
+defaults:
+  timeout: 20m
+
+steps:
+  - id: git-init
+    run: git init .
+
+  - id: agentry-init
+    agentry: [init, --target, "{{ENGINE}}"]
+
+  - id: use-agentry
+    agentry: [add, use-agentry]
+
+  - id: kb
+    name: Build the knowledge base
+    prompt: |
+      Create an LLM Wiki (Karpathy's concept) with OKF knowledge.
+      bundle folder: `{{BUNDLE_DIR}}`
+      inbox folder: `INBOX`, raw folder: `raw`.
+      The ingest command copies from `INBOX` into `raw`.
+      Deliverables are for {{CLIENT}}.
+```
+
+The file is YAML. JSON works too, since every JSON file is valid YAML. Unknown keys are
+errors, so a typo like `promt:` fails when the file loads instead of being ignored.
+
+## Steps
+
+Each step has an `id` (unique) and **exactly one** of these:
+
+| Key | Runs |
+|---|---|
+| `run: "text"` | A shell command. macOS/Linux: `sh -e -c`. Windows: a temporary `.bat` file through `cmd.exe`. |
+| `run: [argv, …]` | A program with arguments, without a shell. It behaves the same on every OS, so prefer it. |
+| `agentry: [args, …]` | An agentry command, run inside the current agentry (same version, no PATH lookup). |
+| `prompt: \|` | Text sent to the engine on **stdin**. |
+
+Optional fields: `name`, `cwd` (relative to the project), `env` (a map), `timeout`
+(`90`, `30s`, `15m`, `1h`), `continue_on_error` (default `false`). `defaults:` sets
+`timeout` and `cwd` for every step.
+
+**Success is the exit code.** A step succeeds if and only if it exits 0. That includes
+prompt steps: the engine CLI's exit code decides, and agentry does not ask an LLM whether
+the work was done. To check a result, add a `run` step after the prompt.
+
+**Multi-line `run:`** runs line by line and stops at the first line that fails. On
+macOS/Linux that is `sh -e`. On Windows agentry adds
+`if errorlevel 1 exit /b %errorlevel%` after each top-level line (not inside `( … )`
+blocks, and not after a line that continues with `^`). A plain `.bat` file would keep going.
+
+A timed-out step reports exit code 124.
+
+## Variables
+
+Write `{{NAME}}` anywhere in `run`, `agentry`, `prompt`, `cwd` or `env`. `\{{` produces a
+literal `{{`. Before anything runs, agentry checks that every reference names a declared
+or built-in variable.
+
+Declared under `vars:`, each with optional `description`, `default`, `pattern` (a regex
+the whole value must match) and `secret: true` (hidden when typed, `****` in the plan).
+
+A variable's value comes from the first source that has one:
+
+1. `--var NAME=value`
+2. `--vars-file vars.yml` (a `NAME: value` map)
+3. the environment variable `AGENTRY_VAR_NAME`
+4. `default:`
+5. a question in the terminal
+6. otherwise an error, before any step runs (`--no-input`, CI, or no terminal)
+
+Built-in variables (they cannot be declared or set): `ENGINE`, `PROJECT_DIR`,
+`PROJECT_NAME`, `DATE` (YYYY-MM-DD), `YY_MM_DD`, `OS` (`windows` or `posix`).
+
+## The engine
+
+The engine is the agent CLI that runs prompt steps, named like a target (`claude`, …):
+
+| You run | Engine |
+|---|---|
+| `agentry playbook <engine> <file>` | The one you named |
+| `agentry playbook <file>` in a project with **one** active target | That target |
+| `agentry playbook <file>` in a project with **several** active targets | Error: name one |
+| `agentry playbook <file>` with no `.agentry.yml` | Error: name one |
+
+The engine's name is in `{{ENGINE}}` even when no step is a prompt.
+
+How agentry invokes an engine is data. The built-in `claude` entry is
+`claude -p --permission-mode acceptEdits`, which lets the agent edit files but not run
+arbitrary shell commands. Override it, or add other engines, in `.agentry.yml`:
+
+```yaml
+engine_profiles:
+  claude:
+    command: [claude, -p, --permission-mode, acceptEdits, --model, opus]
+  codex:
+    command: [codex, exec, "-"]
+```
+
+The prompt always goes to the command's stdin, so prompts in any language and with any
+characters reach it unchanged. If a playbook has prompt steps and the engine's command is
+not on PATH, the run stops before the first step.
+
+## Running safely
+
+- The plan shows the file's sha256, its license and origin, the engine command, every
+  variable (with where its value came from), and every step with variables filled in.
+- Without `--yes` agentry asks `Run N step(s)?`. With no terminal (CI) and no `--yes`,
+  it refuses and runs nothing.
+- `--dry-run` prints the plan and exits 0. Missing variables show as `<unset: NAME>`.
+- A playbook cannot run another playbook.
+- A playbook changes `.agentry.yml` or `.agentry.lock` only through the agentry commands
+  its steps run. agentry does not record that a playbook ran.
+
+## Not yet available
+
+Planned: playbooks from URLs (pinned by sha256), `prompt_file:`, continuing an engine
+session across prompts, resume after a failure, and playbooks listed in catalogs
+(`agentry playbook` with no argument, and `search`).

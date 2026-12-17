@@ -293,6 +293,21 @@ activates it for the current project, by adding it to `targets:` and syncing.
 basename. `--discover` clones the repo and pre-fills `expose` from the components it finds. The
 default catalog file is `registry/repositories.json` (override with `--file`).
 
+**Playbooks (`agentry playbook`, `playbook/`).** A playbook is an ordered list of steps, each
+a shell command (`run`), an in-process agentry subcommand (`agentry`), or a prompt piped on stdin
+to an *engine*: an agent CLI named like a target, invoked per the data-driven
+`engine_profiles` table (built-in `claude`; `.agentry.yml` overrides or adds). It is not a component:
+nothing is installed or recorded for it. `runner.prepare` does every check that can fail before
+any step runs: the schema (`extra="forbid"`), the format and `requires.agentry` version, every
+`{{VAR}}` reference, every var value (`--var` > `--vars-file` > `AGENTRY_VAR_*` > default > ask, and
+an error with no terminal), and the engine (an explicit name, else the only active target, else an
+error) plus its presence on PATH. The full plan is then shown and confirmed (`--yes`; no terminal
+means decline). `runner.run` stops at the first non-zero exit. **Exit code 0 is the only success
+signal**, for prompt steps too. String `run:` uses `sh -e -c` on POSIX and a generated `.bat`
+(`bat_script`, an errorlevel check after each top-level line) through `cmd.exe` on Windows.
+Playbooks keep `sync`'s guarantees because they only call existing agentry commands. Not idempotent:
+prompts are not deterministic. Design and later phases (URLs, catalogs, resume): `docs/playbooks.md`.
+
 **Dependencies (`requires`).** A descriptor entry may declare components it needs. Each
 `requires` item points at another component by `type` + `name`, living in one of three
 places — and is version-pinnable via `ref`:
@@ -932,6 +947,11 @@ installers/
 reconcile.py    sync engine + status (drift report); plan_for_status() = one read-only resolve +
                 plan that doctor shares with status(planned=...)
 gitignore.py    ensure .agentry/ is ignored
+playbook/       `agentry playbook`: run ordered steps (shell / agentry / engine prompt)
+  schema.py     playbook file format (pydantic, extra=forbid) + load + sha256
+  template.py   {{VAR}} reference check, resolution order, substitution, masking
+  engines.py    engine choice (explicit / single active target) + engine_profiles table
+  runner.py     prepare (all checks up front) + run (stop at first non-zero exit, timeouts, .bat)
 ```
 
 ## 9. Extension points

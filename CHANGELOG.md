@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `agentry playbook [ENGINE] FILE` runs a playbook: an ordered list of shell commands, agentry
+  commands and agent prompts (sent headless to Claude Code or any CLI set under
+  `engine_profiles`). Each step must exit 0 for the next to run. Variables (`{{NAME}}`) are
+  checked and resolved before anything runs, the full plan is shown and confirmed (`--yes` for
+  CI), and `--dry-run` runs nothing. String commands run with `sh -e` on macOS/Linux and as
+  `.bat` files on Windows. See `docs/playbooks.md`.
+
 ## [0.3.7] — 2026-12-07
 
 ### Changed

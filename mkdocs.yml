@@ -48,6 +48,7 @@ nav:
   - Commands: commands.md
   - Configuration: config-reference.md
   - Authoring: authoring.md
+  - Playbooks: playbooks.md
   - Troubleshooting: troubleshooting.md
   - Architecture: architecture.md
   - Knowledge base: knowledge-base.md
