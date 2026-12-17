@@ -40,6 +40,7 @@ from .models import (
     parse_keep,
 )
 from .naming import closest, repo_basename
+from .playbook.runner import Prepared, RenderedStep, StepResult
 from .progname import CANONICAL, prog
 from .reconcile import FormatSkip, SyncResult, status, sync
 from .resolver import ResolveError, effective_root, resolve
@@ -2327,6 +2328,264 @@ def emit_triggers(
             )
             raise typer.Exit(1)
         console.print(f"[green]Triggers up to date[/green] ({_e(len(items))} skill(s)).")
+
+
+# -- playbook ------------------------------------------------------------
+
+#: Lines of a prompt step shown in the plan before it is cut (the full text is in the file).
+_PLAN_PROMPT_LINES = 12
+
+
+def _invoke_agentry_in_process(args: list[str]) -> int:
+    """Run an agentry subcommand in this process (same version, no PATH lookup); its exit code."""
+    import click
+
+    command = typer.main.get_command(app)
+    try:
+        rv = command.main(args=args, prog_name=prog(), standalone_mode=False)
+    except click.exceptions.Exit as exc:
+        return int(exc.exit_code)
+    except click.ClickException as exc:
+        exc.show()
+        return int(exc.exit_code)
+    except click.exceptions.Abort:
+        err.print("[red]Aborted.[/red]")
+        return 1
+    except SystemExit as exc:
+        code = exc.code
+        return code if isinstance(code, int) else (0 if code is None else 1)
+    return rv if isinstance(rv, int) else 0
+
+
+def _print_playbook_header(prep: Prepared) -> None:
+    pb = prep.playbook
+    meta = pb.meta
+    title = f"{meta.name} {meta.version}" if meta.version else meta.name
+    console.print(f"[bold]Playbook[/bold] {_e(title)}")
+    if meta.description:
+        console.print(f"  {_e(meta.description)}")
+    rows: list[tuple[str, str]] = [("file", str(prep.path)), ("sha256", prep.digest)]
+    legal = " · ".join(x for x in (meta.license, meta.copyright) if x)
+    if legal:
+        rows.append(("license", legal))
+    if meta.authors:
+        rows.append(("authors", ", ".join(meta.authors)))
+    rows += [("origin", url) for url in meta.origin]
+    engine_line = prep.engine
+    if prep.engine_command:
+        engine_line += f"  ({' '.join(prep.engine_command)}, prompt on stdin)"
+    rows.append(("engine", engine_line))
+    for key, value in rows:
+        console.print(f"  [dim]{key:<7}[/dim] {_e(value)}")
+    for warning in prep.warnings:
+        console.print(f"  [yellow]! {_e(warning)}[/yellow]")
+    if pb.vars:
+        masked = prep.vars.masked()
+        console.print("  [dim]vars[/dim]")
+        for name in pb.vars:
+            origin = prep.vars.origin.get(name, "unset")
+            style = "yellow" if name in prep.vars.unset else "cyan"
+            console.print(
+                f"    {_e(name)} = [{style}]{_e(masked[name])}[/{style}] [dim]({_e(origin)})[/dim]"
+            )
+
+
+def _plan_step_body(rs: RenderedStep) -> list[str]:
+    """The plan lines under one step: its command or prompt (already var-filled, masked)."""
+    if rs.agentry is not None:
+        return [f"$ {prog()} {_argv(rs.agentry)}"]
+    if isinstance(rs.run, list):
+        return [f"$ {_argv(rs.run)}"]
+    if rs.run is not None:
+        return [f"$ {line}" for line in rs.run.splitlines()]
+    lines = (rs.prompt or "").strip("\n").splitlines()
+    body = [f"│ {line}" for line in lines[:_PLAN_PROMPT_LINES]]
+    if len(lines) > _PLAN_PROMPT_LINES:
+        body.append(f"│ … {len(lines) - _PLAN_PROMPT_LINES} more line(s) — see the file")
+    return body
+
+
+def _print_playbook_plan(prep: Prepared) -> None:
+    from .playbook import render_step
+
+    _print_playbook_header(prep)
+    steps = prep.playbook.steps
+    console.print(
+        f"\n[bold]{_e(len(steps))} step(s)[/bold] — each must exit 0 for the next to run:"
+    )
+    for i, step in enumerate(steps, 1):
+        rs = render_step(prep, step, masked=True)
+        flags = [f"cwd={rs.cwd}"] if rs.cwd not in ("", ".") else []
+        if rs.timeout:
+            flags.append(f"timeout={rs.timeout:g}s")
+        if step.continue_on_error:
+            flags.append("continue_on_error")
+        extra = f" [dim]({_e(', '.join(flags))})[/dim]" if flags else ""
+        console.print(f"  [cyan]{i}.[/cyan] {_e(step.label)} [dim]\\[{step.kind}][/dim]{extra}")
+        for line in _plan_step_body(rs):
+            console.print(f"     [dim]{_e(line[:2])}[/dim]{_e(line[2:])}")
+        for key, value in rs.env.items():
+            console.print(f"     [dim]env {_e(key)}={_e(value)}[/dim]")
+
+
+def _playbook_project() -> tuple[list[str] | None, dict[str, list[str]]]:
+    """(active targets, engine profiles) from .agentry.yml; (None, {}) without a project."""
+    root = _root()
+    if not ConfigStore.exists(root):
+        return None, {}
+    try:
+        cfg = _load().parsed()
+    except ValueError as exc:  # pydantic's ValidationError is a ValueError
+        err.print(f"[red]Cannot read .agentry.yml:[/red] {_e(exc)}")
+        raise typer.Exit(1)
+    return list(cfg.targets), {k: list(v.command) for k, v in cfg.engine_profiles.items()}
+
+
+def _playbook_confirm(prep: Prepared, *, yes: bool, interactive: bool) -> None:
+    """Return to run; exit 1 when the run is declined or cannot be confirmed."""
+    if yes:
+        return
+    if not interactive:
+        err.print(
+            "[red]Not running without confirmation[/red] (no terminal to ask in). "
+            "Review the plan above, then re-run with --yes."
+        )
+        raise typer.Exit(1)
+    try:
+        ok = typer.confirm(f"Run {len(prep.playbook.steps)} step(s)?", default=False)
+    except (EOFError, typer.Abort):
+        ok = False
+    if not ok:
+        err.print("[yellow]Aborted; nothing was run.[/yellow]")
+        raise typer.Exit(1)
+
+
+def _playbook_execute(prep: Prepared) -> None:
+    from .playbook import run
+
+    def on_step(i: int, n: int, rs: RenderedStep) -> None:
+        console.print(
+            f"\n[bold cyan]▶ \\[{i}/{n}][/bold cyan] {_e(rs.step.label)} [dim]({rs.step.kind})[/dim]"
+        )
+
+    def on_result(res: StepResult) -> None:
+        if res.error:
+            err.print(f"  [red]{_e(res.error)}[/red]")
+        if res.timed_out:
+            err.print("  [red]timed out[/red]")
+        if res.exit_code != 0 and res.step.continue_on_error:
+            err.print(
+                f"  [yellow]failed (exit code {_e(res.exit_code)}); "
+                "continue_on_error is set, going on[/yellow]"
+            )
+
+    def echo(line: str) -> None:
+        console.out(line, end="", highlight=False)
+
+    result = run(
+        prep,
+        echo=echo,
+        invoke_agentry=_invoke_agentry_in_process,
+        on_step=on_step,
+        on_result=on_result,
+    )
+    total = len(prep.playbook.steps)
+    if result.failed is not None:
+        done = sum(1 for r in result.results if r.exit_code == 0)
+        err.print(
+            f"\n[red]Step '{_e(result.failed.step.id)}' failed (exit code "
+            f"{_e(result.failed.exit_code)}); stopped.[/red] {done} of {total} step(s) succeeded."
+        )
+        raise typer.Exit(result.exit_code)
+    console.print(
+        f"\n[green]Playbook '{_e(prep.playbook.meta.name)}' done[/green] — {total} step(s)."
+    )
+
+
+@app.command(name="playbook")
+def playbook_cmd(
+    args: list[str] = typer.Argument(
+        None,
+        metavar="[ENGINE] PLAYBOOK",
+        help="Optional engine (claude, …) followed by the playbook file.",
+    ),
+    var: list[str] = typer.Option(
+        None, "--var", help="Set a variable: --var NAME=value. Repeatable."
+    ),
+    vars_file: Path | None = typer.Option(
+        None, "--vars-file", help="YAML/JSON file of NAME: value pairs.", dir_okay=False
+    ),
+    no_input: bool = typer.Option(
+        False,
+        "--no-input",
+        help="Never ask: a missing variable is an error; confirmation needs --yes.",
+    ),
+    yes: bool = typer.Option(False, "--yes", "-y", help="Run without asking for confirmation."),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Print the plan and exit; run nothing."),
+) -> None:
+    """Run a playbook: shell commands, agentry commands and agent prompts, in order.
+
+    Each step must exit 0 for the next one to run. The engine (the agent CLI that runs the prompts) may be omitted when the project has exactly one active target.
+    """
+    from .playbook import PlaybookError, prepare
+    from .playbook.template import load_vars_file, parse_assignments
+
+    if not args or len(args) > 2:
+        err.print(
+            f"[red]Usage:[/red] {_e(prog())} playbook \\[ENGINE] <file>. "
+            "Listing playbooks from catalogs is not available yet."
+        )
+        raise typer.Exit(1)
+    engine, target = (args[0], args[1]) if len(args) == 2 else (None, args[0])
+    if re.match(r"^[a-z][a-z0-9+.-]*://", target, re.IGNORECASE):
+        err.print(
+            "[red]Playbooks from URLs are not supported yet:[/red] "
+            "download the file and pass its path."
+        )
+        raise typer.Exit(1)
+
+    active_targets, profiles = _playbook_project()
+    interactive = not no_input and _interactive()
+
+    def ask(name: str, description: str | None, secret: bool) -> str:
+        label = f"{name} ({description})" if description else name
+        try:
+            return str(typer.prompt(label, hide_input=secret))
+        except (EOFError, typer.Abort):
+            raise PlaybookError(f"no value given for {name}") from None
+
+    def warn(message: str) -> None:
+        err.print(f"  [yellow]{_e(message)}[/yellow]")
+
+    try:
+        prep = prepare(
+            Path(target),
+            engine=engine,
+            project_dir=_root(),
+            active_targets=active_targets,
+            engine_profiles=profiles,
+            cli_vars=parse_assignments(var),
+            file_vars=load_vars_file(vars_file) if vars_file else {},
+            ask=ask if interactive and not dry_run else None,
+            warn=warn,
+            dry_run=dry_run,
+        )
+    except PlaybookError as exc:
+        err.print(f"[red]{_e(exc)}[/red]")
+        raise typer.Exit(1)
+
+    _print_playbook_plan(prep)
+    if dry_run:
+        if prep.vars.unset:
+            console.print(
+                f"\n[yellow]Unset variable(s): {_e(', '.join(sorted(prep.vars.unset)))}[/yellow] "
+                "— a real run needs a value for each."
+            )
+        console.print("\n[dim]Dry run: nothing was run.[/dim]")
+        raise typer.Exit(0)
+    console.print()
+    _playbook_confirm(prep, yes=yes, interactive=interactive)
+    _playbook_execute(prep)
 
 
 if __name__ == "__main__":

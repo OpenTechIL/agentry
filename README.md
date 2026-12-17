@@ -486,6 +486,7 @@ Grouped by what you're trying to do. Full reference with every flag:
 | `agentry emit agents-md [--check]` | Generate a portable `AGENTS.md` from your skills, agents and commands. `--check` verifies it's up to date in CI. |
 | `agentry emit triggers [--check]` | Write a "when to use each skill" block into every target's memory file (`CLAUDE.md`, `AGENTS.md`, …), so tools that don't auto-load skills still know to reach for them. |
 | `agentry import apm [--file apm.yml]` | Convert another agent package manager's manifest into `.agentry.yml`. |
+| `agentry playbook [engine] <file>` | Set up a project in steps: shell commands, agentry commands and agent prompts, run in order. Shows the plan and asks first. See [docs/playbooks.md](docs/playbooks.md). |
 | `agentry install` | Alias for `agentry sync`. |
 
 ## How install works

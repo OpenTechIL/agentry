@@ -486,6 +486,16 @@ class TransformConfig(BaseModel):
     command: list[str] = Field(default_factory=list)
 
 
+class EngineProfile(BaseModel):
+    """``engine_profiles[<engine>]`` — how ``agentry playbook`` runs an agent CLI headless.
+
+    ``command`` is an argv list; the prompt is written to its **stdin**. Overrides the
+    built-in entry of the same name (see ``agentry.playbook.engines.BUILTIN_ENGINES``).
+    """
+
+    command: list[str] = Field(default_factory=list)
+
+
 class HashingConfig(BaseModel):
     """How local sources are content-hashed for the lockfile.
 
@@ -513,6 +523,8 @@ class Config(BaseModel):
     target_profiles: dict[str, ProfileRules] = Field(default_factory=dict)
     # AI-agent transform provider (opt-in): how ``agentry emit ... --agent`` invokes your agent CLI.
     transform: TransformConfig | None = None
+    # How `agentry playbook` invokes each engine's CLI for prompt steps (data-driven).
+    engine_profiles: dict[str, EngineProfile] = Field(default_factory=dict)
     # OS-independent content hashing for local sources (line-ending normalization).
     hashing: HashingConfig = Field(default_factory=HashingConfig)
 
