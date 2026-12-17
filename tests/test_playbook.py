@@ -363,8 +363,8 @@ def _fake_engine(project: Path) -> Path:
     script = project / "fake_engine.py"
     script.write_text(
         "import sys\n"
-        "prompt = sys.stdin.read()\n"
-        "open('prompt.txt', 'w', encoding='utf-8').write(prompt)\n"
+        "prompt = sys.stdin.buffer.read().decode('utf-8')  # agentry sends UTF-8\n"
+        "open('prompt.txt', 'wb').write(prompt.encode('utf-8'))\n"
         "print('engine got', len(prompt), 'chars')\n"
         "sys.exit(5 if 'FAIL' in prompt else 0)\n",
         encoding="utf-8",
@@ -386,7 +386,8 @@ def test_prompt_step_sends_the_prompt_on_stdin(project):
     )
     out = _invoke(str(f), "--yes")
     assert out.exit_code == 0, out.output
-    assert (project / "prompt.txt").read_text(encoding="utf-8") == prompt.replace("{{DIR}}", "kb")
+    # byte-exact: UTF-8, and no \n → \r\n translation on Windows
+    assert (project / "prompt.txt").read_bytes() == prompt.replace("{{DIR}}", "kb").encode("utf-8")
     assert "engine got" in out.output
 
 

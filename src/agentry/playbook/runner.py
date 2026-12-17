@@ -9,6 +9,7 @@ code 0 is the only success signal, for prompt steps too (no LLM verification).
 from __future__ import annotations
 
 import contextlib
+import io
 import os
 import re
 import shutil
@@ -243,10 +244,9 @@ def _stream(
         stdin=subprocess.PIPE if stdin_text is not None else subprocess.DEVNULL,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        bufsize=1,
+        # Binary pipes: the prompt goes in as exact UTF-8 bytes (a text-mode pipe would turn
+        # \n into \r\n on Windows); output is decoded below.
+        bufsize=0,
     )
     timed_out = threading.Event()
 
@@ -263,7 +263,7 @@ def _stream(
 
         def _write() -> None:
             try:
-                pipe.write(stdin_text)
+                pipe.write(stdin_text.encode("utf-8"))
             except (BrokenPipeError, OSError):
                 pass  # the engine exited early; its exit code tells the story
             finally:
@@ -275,8 +275,9 @@ def _stream(
     if timer:
         timer.start()
     try:
-        for line in proc.stdout or ():
-            echo(line)
+        if proc.stdout is not None:
+            for line in io.TextIOWrapper(proc.stdout, encoding="utf-8", errors="replace"):
+                echo(line)
         code = proc.wait()
     finally:
         if timer:
