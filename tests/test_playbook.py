@@ -282,6 +282,7 @@ def test_dry_run_runs_nothing_and_marks_unset_vars(project):
     assert out.exit_code == 0, out.output
     assert not (project / "ran").exists()
     assert "Dry run" in out.output and "<unset: NEED>" in out.output
+    assert "spec v" in out.output  # the plan names the spec version it was checked against
 
 
 def test_without_yes_and_without_terminal_nothing_runs(project):

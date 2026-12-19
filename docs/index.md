@@ -43,7 +43,7 @@ Antigravity CLI command — if you have both, prefer `agentry` or `agyx`
 (see [Troubleshooting](troubleshooting.md#the-agy-command-runs-the-wrong-tool)).
 
 Package managers, native installers (`.pkg`, `.exe`, `.deb`, `.rpm`) and the Python routes
-are all covered in the [README](https://github.com/OpenTechIL/agentry#install).
+are all covered in [Install](install.md).
 
 ## Your first five minutes
 
@@ -58,12 +58,28 @@ agentry doctor                    # health check, if anything looks off
 Then commit `.agentry.yml` and `.agentry.lock`, and a teammate reproduces your exact setup
 with `agentry sync --frozen`.
 
-The [narrated quickstart in the README](https://github.com/OpenTechIL/agentry#quickstart)
+The [quickstart](quickstart.md)
 walks through the same steps with the real output of each one and an explanation of what it
 did.
 
+## Let your agent drive
+
+agentry ships two skills that teach your AI agent to use it:
+
+```bash
+agentry add use-agentry                # "add skill <url>" → installed and tracked by agentry
+agentry add create-playbook-agentry    # "create a playbook that bootstraps this project"
+```
+
+See [Skills](skills.md).
+
 ## Learn more
 
+- **[Install](install.md)** and **[Quickstart](quickstart.md)** — get going.
+- **[How it works](how-it-works.md)** — concepts, install styles, safety, supported agents.
+- **[Skills](skills.md)** — agentry's own skills and installing third-party ones.
+- **[Playbooks](playbooks.md)** and the **[playbook spec](spec/playbook/index.md)** — scripted project setup.
+- **[FAQ](faq.md)** — short answers to common questions.
 - **[Commands](commands.md)** — the full command reference.
 - **[Configuration](config-reference.md)** — every `.agentry.yml` key, with an annotated example.
 - **[Authoring](authoring.md)** — write a component repo, a descriptor, or a catalog entry.

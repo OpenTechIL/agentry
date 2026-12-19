@@ -307,6 +307,10 @@ signal**, for prompt steps too. String `run:` uses `sh -e -c` on POSIX and a gen
 (`bat_script`, an errorlevel check after each top-level line) through `cmd.exe` on Windows.
 Playbooks keep `sync`'s guarantees because they only call existing agentry commands. Not idempotent:
 prompts are not deterministic. Design and later phases (URLs, catalogs, resume): `docs/playbooks.md`.
+The file format is a **versioned, frozen spec** (`docs/spec/playbook/vX.Y.Z.md`, current
+`schema.SPEC_VERSION`); a format change adds a new version file rather than editing one, and
+`tests/test_playbook_spec.py` checks that the current file documents every key the models accept.
+The `create-playbook-agentry` skill (`skills/`) writes playbooks against that version.
 
 **Dependencies (`requires`).** A descriptor entry may declare components it needs. Each
 `requires` item points at another component by `type` + `name`, living in one of three

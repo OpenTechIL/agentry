@@ -45,11 +45,23 @@ theme:
 
 nav:
   - Home: index.md
-  - Commands: commands.md
-  - Configuration: config-reference.md
-  - Authoring: authoring.md
-  - Playbooks: playbooks.md
-  - Troubleshooting: troubleshooting.md
+  - Getting started:
+      - Install: install.md
+      - Quickstart: quickstart.md
+      - How it works: how-it-works.md
+  - Guides:
+      - Skills: skills.md
+      - Playbooks: playbooks.md
+      - Authoring: authoring.md
+  - Reference:
+      - Commands: commands.md
+      - Configuration: config-reference.md
+      - Playbook spec:
+          - Versions: spec/playbook/index.md
+          - v1.0.0: spec/playbook/v1.0.0.md
+  - Help:
+      - FAQ: faq.md
+      - Troubleshooting: troubleshooting.md
   - Architecture: architecture.md
   - Knowledge base: knowledge-base.md
   - Branding: branding-kit.md

@@ -1,7 +1,7 @@
 # agentry — Command reference
 
 The full `agentry` command surface. Run `agentry <command> --help` for the canonical, up-to-date flags.
-See [README](https://github.com/OpenTechIL/agentry/blob/main/README.md) for the quickstart and [architecture](architecture.md) for the model
+See the [quickstart](quickstart.md) for a walkthrough and [architecture](architecture.md) for the model
 behind these commands.
 
 ## Project & components

@@ -135,6 +135,21 @@
         }
       ]
     },
+    "create-playbook-agentry": {
+      "summary": "Writes, validates and dry-runs agentry playbooks (bootstrap scripts of shell, agentry and agent-prompt steps) to playbook spec v1.0.0.",
+      "source": {
+        "type": "git",
+        "url": "https://github.com/OpenTechIL/agentry",
+        "ref": "main"
+      },
+      "expose": [
+        {
+          "type": "skill",
+          "name": "create-playbook-agentry",
+          "path": "skills/create-playbook-agentry"
+        }
+      ]
+    },
     "claude-skills": {
       "summary": "Fullstack dev skill pack — 66 language, framework and infra expert skills (Python, TypeScript, Go, React, Kubernetes, …) plus workflow commands.",
       "source": {
