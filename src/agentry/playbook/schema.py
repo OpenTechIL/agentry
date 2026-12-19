@@ -19,6 +19,11 @@ from ruamel.yaml.error import YAMLError
 #: The playbook format versions this agentry understands.
 SUPPORTED_FORMATS = (1,)
 
+#: The published spec this code implements: ``docs/spec/playbook/v<SPEC_VERSION>.md``.
+#: Never edit a published spec file; a format change gets a new version file (see the
+#: spec index). ``tests/test_playbook_spec.py`` keeps this, the file and the models in step.
+SPEC_VERSION = "1.0.0"
+
 VAR_NAME = re.compile(r"^[A-Z][A-Z0-9_]*$")
 STEP_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
 _DURATION = re.compile(r"^\s*(\d+(?:\.\d+)?)\s*([smh]?)\s*$")

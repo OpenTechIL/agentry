@@ -2370,7 +2370,13 @@ def _print_playbook_header(prep: Prepared) -> None:
     console.print(f"[bold]Playbook[/bold] {_e(title)}")
     if meta.description:
         console.print(f"  {_e(meta.description)}")
-    rows: list[tuple[str, str]] = [("file", str(prep.path)), ("sha256", prep.digest)]
+    from .playbook.schema import SPEC_VERSION
+
+    rows: list[tuple[str, str]] = [
+        ("file", str(prep.path)),
+        ("sha256", prep.digest),
+        ("format", f"playbook: {pb.playbook} (spec v{SPEC_VERSION})"),
+    ]
     legal = " · ".join(x for x in (meta.license, meta.copyright) if x)
     if legal:
         rows.append(("license", legal))

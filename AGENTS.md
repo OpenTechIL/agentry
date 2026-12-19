@@ -27,6 +27,11 @@ Python package, `src/` layout, built with `hatchling`, managed with [`uv`](https
 - **Both sides of the install mapping are data-driven.** Source layout and target
   destinations are configuration (`agentry.yaml` descriptors, `target_profiles`), not
   hardcoded paths. Add capability through data/specs, not special-cases.
+- **The playbook spec is versioned; published versions are frozen.** Any change to what a
+  playbook may contain or how it runs gets a new `docs/spec/playbook/vX.Y.Z.md` (copied from the
+  current one), a row in `docs/spec/playbook/index.md`, a new `SPEC_VERSION` in
+  `playbook/schema.py`, and an updated citation in `skills/create-playbook-agentry/`. Never edit
+  an old version file except for typos. `tests/test_playbook_spec.py` enforces the links.
 - Don't add a dependency without a clear reason; runtime deps are deliberately minimal
   (`typer`, `rich`, `pydantic`, `ruamel.yaml`, `tomlkit`).
 

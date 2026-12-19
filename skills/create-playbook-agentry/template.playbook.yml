@@ -1,0 +1,51 @@
+# agentry playbook — spec v1.0.0
+# https://github.com/OpenTechIL/agentry/blob/main/docs/spec/playbook/v1.0.0.md
+#
+# Validate:  agentry playbook claude <this-file> --dry-run
+# Run:       agentry playbook claude <this-file> --var PROJECT_TITLE="My project"
+
+playbook: 1
+requires:
+  agentry: ">=0.4,<1"
+  engines: [claude]
+
+meta:
+  name: project-bootstrap
+  version: 1.0.0
+  description: Start a project with agentry, its skills and a README
+  license: Apache-2.0
+
+vars:
+  PROJECT_TITLE:
+    description: Human-readable project title
+  DOCS_DIR:
+    description: Folder for project docs
+    default: docs
+    pattern: "^[A-Za-z0-9._/-]+$"
+
+defaults:
+  timeout: 15m
+
+steps:
+  - id: git-init
+    run: [git, init, .]
+
+  - id: agentry-init
+    agentry: [init, --target, "{{ENGINE}}"]
+
+  - id: add-use-agentry
+    agentry: [add, use-agentry]
+
+  - id: sync
+    agentry: [sync]
+
+  - id: readme
+    name: Write the README
+    prompt: |
+      Write README.md for a project titled "{{PROJECT_TITLE}}".
+      Explain what it is in two sentences, how to set it up, and that AI-agent skills
+      are managed with agentry (`agentry sync`). Put longer docs under `{{DOCS_DIR}}/`.
+
+  - id: check-readme
+    name: Verify the README exists
+    run: [test, -f, README.md]

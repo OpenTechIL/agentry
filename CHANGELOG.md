@@ -9,6 +9,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Playbook spec v1.0.0 (`docs/spec/playbook/v1.0.0.md`): the versioned, frozen reference for
+  the `playbook: 1` file format, with an index of versions and the rules for changing it. The
+  playbook plan now shows the spec version (`format  playbook: 1 (spec v1.0.0)`).
+- `create-playbook-agentry` skill (`agentry add create-playbook-agentry`): your agent writes a
+  playbook to the spec, validates it with `agentry playbook --dry-run`, and runs it only when
+  asked. In dry-run mode it never runs a step.
+
+### Changed
+
+- The README is now a short landing page. Its long sections moved to new pages:
+  `docs/install.md`, `docs/quickstart.md`, `docs/how-it-works.md`, `docs/skills.md` (including
+  agentry's own skills, `use-agentry` and `create-playbook-agentry`) and `docs/faq.md`. The docs
+  site nav is grouped into Getting started, Guides, Reference and Help.
+
 ## [0.4.0] — 2026-12-18
 
 ### Added

@@ -12,6 +12,14 @@ agentry playbook setup.yml --dry-run        # show the plan, run nothing
 agentry playbook claude setup.yml --var BUNDLE_DIR=kb --yes   # CI: no questions
 ```
 
+The format is defined by the versioned [playbook spec](spec/playbook/index.md) (current:
+[v1.0.0](spec/playbook/v1.0.0.md), file format `playbook: 1`). This page is the guide; the spec
+is the reference. The dry-run plan shows which spec version agentry checked the file against.
+
+To have your agent write playbooks for you, install the `create-playbook-agentry` skill
+(`agentry add create-playbook-agentry`). It writes the file, validates it with `--dry-run`,
+and runs it only when you ask. Tell it "dry run" and it stops after showing the plan.
+
 !!! warning "A playbook runs code"
     Steps run shell commands, and prompt steps let an agent edit files. agentry prints the
     whole plan (every command and prompt, with variables filled in) and asks before it runs
