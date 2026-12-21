@@ -14,7 +14,8 @@ This skill writes playbooks to **playbook spec v1.0.0** (file format `playbook: 
 <https://github.com/OpenTechIL/agentry/blob/main/docs/spec/playbook/v1.0.0.md>
 
 Read that spec when a rule below is unclear. It is the authority; this skill is a summary.
-[`template.playbook.yml`](template.playbook.yml) next to this file is a starting point.
+[`template.playbook.yml`](template.playbook.yml) next to this file is a starting point. People who
+prefer a form can use the visual builder: <https://opentechil.github.io/agentry/playbook-builder/>.
 
 ## Modes
 

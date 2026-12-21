@@ -1,0 +1,58 @@
+# agentry playbook — spec v1.0.0
+# https://github.com/OpenTechIL/agentry/blob/main/docs/spec/playbook/v1.0.0.md
+#
+# Derive an OpenAPI 3.1 description from the HTTP routes in the code, then write a
+# human-readable API reference next to it.
+#
+# Validate:  agentry playbook claude api-docs-openapi.playbook.yml --dry-run
+
+playbook: 1  # spec v1.0.0
+requires:
+  agentry: ">=0.4,<1"
+  engines: [claude]
+
+meta:
+  name: api-docs-openapi
+  version: 1.0.0
+  description: Generate an OpenAPI spec and an API reference from the route code
+  authors: [agentry contributors]
+  license: Apache-2.0
+  homepage: https://github.com/OpenTechIL/agentry/tree/main/examples/playbooks
+  origin:
+    - https://joeyyu23.github.io/claude-code-handbook/en/book2-advanced/09-automated-workflows
+
+vars:
+  API_DIR:
+    description: Folder that contains the HTTP route handlers
+    default: src
+  OUT_DIR:
+    description: Folder for the generated docs
+    default: docs/api
+
+defaults:
+  timeout: 15m
+
+steps:
+  - id: openapi
+    name: Write openapi.yaml
+    prompt: |
+      Find every HTTP endpoint defined under `{{API_DIR}}` (routes, controllers,
+      handlers, decorators). Write `{{OUT_DIR}}/openapi.yaml`, a valid OpenAPI 3.1
+      document: paths, methods, parameters, request bodies, responses with status
+      codes, and reusable schemas under `components`. Derive types from the code
+      (models, validators, serializers). Where the code is ambiguous, add an
+      `x-todo` note instead of guessing.
+
+  - id: check-openapi
+    run: [test, -s, "{{OUT_DIR}}/openapi.yaml"]
+
+  - id: reference
+    name: Write the API reference
+    prompt: |
+      From `{{OUT_DIR}}/openapi.yaml`, write `{{OUT_DIR}}/README.md`: an API
+      reference grouped by resource, with an example request (curl) and response
+      for each endpoint, authentication notes and error formats. List every
+      `x-todo` at the end under "Needs confirmation".
+
+  - id: check-reference
+    run: [test, -s, "{{OUT_DIR}}/README.md"]

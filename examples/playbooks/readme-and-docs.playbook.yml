@@ -1,0 +1,57 @@
+# agentry playbook — spec v1.0.0
+# https://github.com/OpenTechIL/agentry/blob/main/docs/spec/playbook/v1.0.0.md
+#
+# Write or refresh a project's README and contributor guide from the code itself.
+#
+# Validate:  agentry playbook claude readme-and-docs.playbook.yml --dry-run
+
+playbook: 1  # spec v1.0.0
+requires:
+  agentry: ">=0.4,<1"
+  engines: [claude]
+
+meta:
+  name: readme-and-docs
+  version: 1.0.0
+  description: Generate an accurate README and CONTRIBUTING guide from the codebase
+  authors: [agentry contributors]
+  license: Apache-2.0
+  homepage: https://github.com/OpenTechIL/agentry/tree/main/examples/playbooks
+  origin:
+    - https://code.claude.com/docs/en/common-workflows
+
+vars:
+  AUDIENCE:
+    description: Who reads the docs
+    default: developers new to this project
+  DOCS_LANG:
+    description: Language to write the docs in
+    default: English
+
+defaults:
+  timeout: 15m
+
+steps:
+  - id: readme
+    name: Write README.md
+    prompt: |
+      Read this repository: its manifest files, entry points, configuration and tests.
+      Write (or rewrite) `README.md` in {{DOCS_LANG}} for {{AUDIENCE}}, with:
+      a one-paragraph summary, features, requirements, installation, quick start
+      with a runnable example, configuration, how to run the tests, project layout,
+      and license. Every command you mention must exist in this repository; do not
+      invent scripts, flags or URLs. Keep any existing badges and license text.
+
+  - id: contributing
+    name: Write CONTRIBUTING.md
+    prompt: |
+      Write `CONTRIBUTING.md` in {{DOCS_LANG}}: development setup, how to run tests,
+      lint and format checks, branch and commit conventions (infer them from the git
+      history and existing config), and how to open a pull request. Link to it from
+      README.md.
+
+  - id: check-readme
+    run: [test, -s, README.md]
+
+  - id: check-contributing
+    run: [test, -s, CONTRIBUTING.md]

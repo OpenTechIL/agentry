@@ -1,0 +1,96 @@
+# agentry playbook — spec v1.0.0
+# https://github.com/OpenTechIL/agentry/blob/main/docs/spec/playbook/v1.0.0.md
+#
+# Test-driven development with an agent: write failing tests, commit them, implement
+# until green without touching the tests, then refactor with the tests as a safety net.
+#
+# Validate:  agentry playbook claude tdd-red-green-refactor.playbook.yml --dry-run
+
+playbook: 1  # spec v1.0.0
+requires:
+  agentry: ">=0.4,<1"
+  engines: [claude]
+
+meta:
+  name: tdd-red-green-refactor
+  version: 1.0.0
+  description: Red, green, refactor; tests are committed before the code
+  authors: [agentry contributors]
+  license: Apache-2.0
+  homepage: https://github.com/OpenTechIL/agentry/tree/main/examples/playbooks
+  origin:
+    - https://www.anthropic.com/engineering/claude-code-best-practices
+    - https://tweag.github.io/agentic-coding-handbook/WORKFLOWS
+
+vars:
+  FEATURE:
+    description: The behavior to build, stated as expected inputs and outputs
+  TEST_CMD:
+    description: Command that runs the test suite (e.g. "pytest -q", "npm test")
+  TEST_DIR:
+    description: Folder that holds the tests
+    default: tests
+
+defaults:
+  timeout: 20m
+
+steps:
+  - id: workdir
+    run: [mkdir, -p, .playbook]
+
+  - id: write-tests
+    name: "Red: write failing tests only"
+    prompt: |
+      We are doing test-driven development. Feature: {{FEATURE}}
+
+      Write tests in `{{TEST_DIR}}/` that describe this behavior, including edge cases
+      and error cases. Do NOT write the implementation and do not create mock
+      implementations; the tests are expected to fail for now.
+
+  - id: confirm-red
+    name: The new tests must fail
+    run: |
+      if {{TEST_CMD}} > .playbook/red.txt 2>&1; then
+        echo "The tests already pass, so they do not describe new behavior." >&2
+        exit 1
+      fi
+
+  - id: commit-tests
+    name: Commit the failing tests
+    run: "git add -- '{{TEST_DIR}}' && git commit -m 'test: add failing tests (tdd red)'"
+
+  - id: implement
+    name: "Green: implement until the tests pass"
+    prompt: |
+      Feature: {{FEATURE}}
+      Implement the code so the tests in `{{TEST_DIR}}/` pass. Do NOT modify any test.
+      `.playbook/red.txt` shows the current failures. Write the simplest code that works.
+
+  - id: test-green
+    run: "{{TEST_CMD}} > .playbook/green.txt 2>&1"
+    continue_on_error: true
+
+  - id: fix
+    name: Fix remaining failures without touching tests
+    prompt: |
+      Read `.playbook/green.txt`. If tests still fail, fix the implementation.
+      Never edit files under `{{TEST_DIR}}/`. If all tests pass, change nothing.
+
+  - id: confirm-green
+    run: "{{TEST_CMD}}"
+
+  - id: tests-untouched
+    name: The committed tests were not modified
+    run: [git, diff, --exit-code, HEAD, --, "{{TEST_DIR}}"]
+
+  - id: refactor
+    name: "Refactor: improve the code, keep behavior"
+    prompt: |
+      Refactor the implementation you just wrote for readability: clear names, no
+      duplication, small functions. Keep behavior identical and do not edit the tests.
+
+  - id: confirm-refactor
+    run: "{{TEST_CMD}}"
+
+  - id: commit-code
+    run: "git add -A -- . ':!.playbook' && git commit -m 'feat: implement behavior (tdd green + refactor)'"

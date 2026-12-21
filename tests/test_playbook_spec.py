@@ -110,3 +110,53 @@ def test_shipped_catalog_exposes_create_playbook_agentry_skill():
     assert exposed.type is ComponentType.SKILL
     assert exposed.name == "create-playbook-agentry"
     assert exposed.path == "skills/create-playbook-agentry"
+
+
+BUILDER = ROOT / "docs" / "playbook-builder" / "index.html"
+
+
+def _builder_registry() -> dict:
+    html = BUILDER.read_text(encoding="utf-8")
+    m = re.search(r'<script type="application/json" id="spec-registry">(.*?)</script>', html, re.S)
+    assert m, "the builder has no #spec-registry block"
+    return json.loads(m.group(1))
+
+
+def test_builder_lists_every_spec_version():
+    reg = _builder_registry()
+    files = {f.stem[1:] for f in SPEC_DIR.glob("v*.md")}
+    assert set(reg["versions"]) == files, "add/remove the version in the builder's #spec-registry"
+    assert reg["current"] == SPEC_VERSION
+    assert reg["versions"][SPEC_VERSION]["status"] == "current"
+    for version, entry in reg["versions"].items():
+        assert entry["url"].endswith(f"docs/spec/playbook/v{version}.md")
+        assert entry["format"] == int(version.split(".")[0])
+
+
+def test_builder_current_spec_matches_the_models():
+    from agentry.playbook.schema import STEP_ID, VAR_NAME
+
+    entry = _builder_registry()["versions"][SPEC_VERSION]
+    keys = entry["keys"]
+    models = {
+        "top": Playbook,
+        "requires": Requires,
+        "meta": Meta,
+        "var": VarSpec,
+        "defaults": Defaults,
+        "step": Step,
+    }
+    for name, model in models.items():
+        assert set(keys[name]) == set(model.model_fields), f"builder keys.{name} drifted"
+    assert set(entry["builtins"]) == set(BUILTIN_VARS)
+    assert entry["varName"] == VAR_NAME.pattern
+    assert entry["stepId"] == STEP_ID.pattern
+    assert entry["stepKinds"] == ["run", "agentry", "prompt"]
+
+
+def test_builder_is_self_contained():
+    html = BUILDER.read_text(encoding="utf-8")
+    assert not re.search(r'<(script|link)[^>]+(src|href)="https?://', html), (
+        "no external scripts/styles"
+    )
+    assert "js-yaml 4.1.0" in html

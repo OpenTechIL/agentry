@@ -1,0 +1,75 @@
+# agentry playbook — spec v1.0.0
+# https://github.com/OpenTechIL/agentry/blob/main/docs/spec/playbook/v1.0.0.md
+#
+# Migrate a codebase in safe batches (JavaScript → TypeScript, class components →
+# hooks, one ORM to another…): inventory, plan, migrate the first batch, test, repeat
+# by running the playbook again.
+#
+# Validate:  agentry playbook claude incremental-migration.playbook.yml --dry-run
+
+playbook: 1  # spec v1.0.0
+requires:
+  agentry: ">=0.4,<1"
+  engines: [claude]
+
+meta:
+  name: incremental-migration
+  version: 1.0.0
+  description: Plan a migration and move one tested batch at a time
+  authors: [agentry contributors]
+  license: Apache-2.0
+  homepage: https://github.com/OpenTechIL/agentry/tree/main/examples/playbooks
+  origin:
+    - https://code.claude.com/docs/en/common-workflows
+    - https://www.freecodecamp.org/news/agentic-ai-engineering-in-practice-how-to-build-with-claude-code-codex-and-gemini/
+
+vars:
+  FROM:
+    description: What you are migrating away from (e.g. "JavaScript")
+  TO:
+    description: What you are migrating to (e.g. "TypeScript with strict mode")
+  BATCH_SIZE:
+    description: How many files to migrate in this run
+    default: "10"
+    pattern: "^[1-9][0-9]*$"
+  TEST_CMD:
+    description: Command that runs the test suite
+
+defaults:
+  timeout: 30m
+
+steps:
+  - id: baseline
+    name: The suite must be green before migrating
+    run: "{{TEST_CMD}}"
+
+  - id: plan
+    name: Create or update the migration plan
+    prompt: |
+      We are migrating this codebase from {{FROM}} to {{TO}}.
+      If `MIGRATION.md` does not exist, create it: the inventory of everything that
+      must change (as a checklist, leaves first, so each batch builds on migrated
+      code), the conversion rules, tooling and config changes, and known risks.
+      If it exists, re-read it and refresh the checklist against the code.
+      Do not migrate code in this step.
+
+  - id: migrate-batch
+    name: Migrate the next batch
+    prompt: |
+      Following `MIGRATION.md`, migrate the next {{BATCH_SIZE}} unchecked items from
+      {{FROM}} to {{TO}}. Update imports and config they need. Keep behavior
+      identical. Tick each migrated item and note anything surprising under
+      "Lessons" in `MIGRATION.md`.
+
+  - id: test-first-pass
+    run: "{{TEST_CMD}} > MIGRATION-test-output.txt 2>&1"
+    continue_on_error: true
+
+  - id: fix
+    name: Fix what the batch broke
+    prompt: |
+      Read `MIGRATION-test-output.txt` and fix every failure caused by this batch.
+      Then delete `MIGRATION-test-output.txt`.
+
+  - id: test
+    run: "{{TEST_CMD}}"

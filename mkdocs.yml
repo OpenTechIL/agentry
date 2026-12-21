@@ -52,6 +52,7 @@ nav:
   - Guides:
       - Skills: skills.md
       - Playbooks: playbooks.md
+      - Playbook builder: playbook-builder/index.html
       - Authoring: authoring.md
   - Reference:
       - Commands: commands.md

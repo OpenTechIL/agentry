@@ -159,6 +159,8 @@ agentry playbook claude setup.playbook.yml             # show the plan, ask, the
 ```
 
 Each step must exit 0 for the next one to run. Guide: **[docs/playbooks.md](docs/playbooks.md)**.
+Build one visually in the browser with the **[playbook builder](https://opentechil.github.io/agentry/playbook-builder/)**
+(a single offline-capable HTML file: [`docs/playbook-builder/index.html`](docs/playbook-builder/index.html)).
 Format reference: the versioned **[playbook spec](docs/spec/playbook/index.md)** (v1.0.0).
 
 ## Commands
@@ -202,7 +204,7 @@ Website: **<https://opentechil.github.io/agentry/>**
 | try it step by step | [Quickstart](docs/quickstart.md) |
 | understand sources, targets, catalogs, drivers | [How it works](docs/how-it-works.md) |
 | install skills, or use agentry's own skills | [Skills](docs/skills.md) |
-| script a project setup | [Playbooks](docs/playbooks.md) · [Playbook spec](docs/spec/playbook/index.md) |
+| script a project setup | [Playbooks](docs/playbooks.md) · [Playbook builder](https://opentechil.github.io/agentry/playbook-builder/) · [Playbook spec](docs/spec/playbook/index.md) |
 | look up a command or flag | [Commands](docs/commands.md) |
 | look up a `.agentry.yml` key | [Configuration](docs/config-reference.md) |
 | publish my own skills or a catalog | [Authoring](docs/authoring.md) |

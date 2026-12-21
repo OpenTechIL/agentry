@@ -1,0 +1,65 @@
+# agentry playbook — spec v1.0.0
+# https://github.com/OpenTechIL/agentry/blob/main/docs/spec/playbook/v1.0.0.md
+#
+# Run the linter and the type checker, have the agent fix every reported problem at
+# its cause (no blanket ignores), and require both to pass at the end.
+#
+# Validate:  agentry playbook claude lint-and-type-cleanup.playbook.yml --dry-run
+# Example:   --var LINT_CMD="ruff check ." --var TYPECHECK_CMD="mypy src"
+
+playbook: 1  # spec v1.0.0
+requires:
+  agentry: ">=0.4,<1"
+  engines: [claude]
+
+meta:
+  name: lint-and-type-cleanup
+  version: 1.0.0
+  description: Fix all lint and type-check errors at the cause, then require both green
+  authors: [agentry contributors]
+  license: Apache-2.0
+  homepage: https://github.com/OpenTechIL/agentry/tree/main/examples/playbooks
+  origin:
+    - https://ssojet.com/blog/best-coding-agent-prompts
+
+vars:
+  LINT_CMD:
+    description: Linter command (e.g. "ruff check .", "npx eslint .")
+  TYPECHECK_CMD:
+    description: Type checker command (e.g. "mypy src", "npx tsc --noEmit")
+  TEST_CMD:
+    description: Command that runs the test suite
+
+defaults:
+  timeout: 30m
+
+steps:
+  - id: workdir
+    run: [mkdir, -p, .playbook]
+
+  - id: lint-report
+    run: "{{LINT_CMD}} > .playbook/lint.txt 2>&1"
+    continue_on_error: true
+
+  - id: typecheck-report
+    run: "{{TYPECHECK_CMD}} > .playbook/typecheck.txt 2>&1"
+    continue_on_error: true
+
+  - id: fix
+    name: Fix every reported problem
+    prompt: |
+      Fix every problem listed in `.playbook/lint.txt` and `.playbook/typecheck.txt`.
+      Fix the cause: correct types, real null checks, removed dead code. Do NOT add
+      blanket ignores (`# type: ignore`, `eslint-disable`, `noqa`, `any`) or relax the
+      tool configuration. If a suppression is truly the right call, keep it narrow,
+      name the rule, and explain why in a comment. Do not change behavior.
+
+  - id: lint
+    run: "{{LINT_CMD}}"
+
+  - id: typecheck
+    run: "{{TYPECHECK_CMD}}"
+
+  - id: test
+    name: Behavior is unchanged
+    run: "{{TEST_CMD}}"

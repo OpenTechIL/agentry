@@ -1,0 +1,72 @@
+# agentry playbook — spec v1.0.0
+# https://github.com/OpenTechIL/agentry/blob/main/docs/spec/playbook/v1.0.0.md
+#
+# Write a blameless postmortem: gather the recent changes, reconstruct the timeline,
+# find contributing factors, and turn them into owned action items.
+#
+# Validate:  agentry playbook claude incident-postmortem.playbook.yml --dry-run
+
+playbook: 1  # spec v1.0.0
+requires:
+  agentry: ">=0.4,<1"
+  engines: [claude]
+
+meta:
+  name: incident-postmortem
+  version: 1.0.0
+  description: Blameless postmortem with timeline, root cause and action items
+  authors: [agentry contributors]
+  license: Apache-2.0
+  homepage: https://github.com/OpenTechIL/agentry/tree/main/examples/playbooks
+  origin:
+    - https://sre.google/sre-book/postmortem-culture/
+
+vars:
+  INCIDENT:
+    description: What happened, impact, and when it started and ended
+  SLUG:
+    description: Short kebab-case name for the incident
+    pattern: "^[a-z0-9]+(-[a-z0-9]+)*$"
+  SINCE:
+    description: How far back to look in the git history (git date syntax)
+    default: 7 days ago
+  NOTES_FILE:
+    description: Optional file with logs, chat excerpts or alerts (path in the repo)
+    default: ""
+  POSTMORTEM_DIR:
+    description: Folder for postmortems
+    default: docs/postmortems
+
+defaults:
+  timeout: 15m
+
+steps:
+  - id: workdir
+    run: [mkdir, -p, .playbook]
+
+  - id: recent-changes
+    name: Collect recent changes
+    run: "git log --since='{{SINCE}}' --pretty=format:'%h %ad %an %s' --date=iso > .playbook/recent-changes.txt"
+
+  - id: postmortem
+    name: Write the postmortem
+    prompt: |
+      Incident: {{INCIDENT}}
+      Extra material (may be empty): {{NOTES_FILE}}
+      Recent changes: `.playbook/recent-changes.txt`
+
+      Write `{{POSTMORTEM_DIR}}/{{DATE}}-{{SLUG}}.md`, a blameless postmortem with:
+      Summary, Impact (who, how much, how long), Timeline (UTC, from first signal to
+      resolution), Root cause and contributing factors, Detection, Response, What
+      went well, What went wrong, Where we got lucky. Point to the commits and code
+      that were involved. Describe systems and decisions, never blame people.
+
+  - id: action-items
+    name: Turn findings into action items
+    prompt: |
+      Add an "Action items" table to `{{POSTMORTEM_DIR}}/{{DATE}}-{{SLUG}}.md`:
+      each item is specific, has a type (prevent / detect / mitigate), a priority and
+      an owner placeholder. Every contributing factor must map to at least one item.
+
+  - id: check
+    run: [test, -s, "{{POSTMORTEM_DIR}}/{{DATE}}-{{SLUG}}.md"]

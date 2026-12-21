@@ -1,0 +1,68 @@
+# agentry playbook — spec v1.0.0
+# https://github.com/OpenTechIL/agentry/blob/main/docs/spec/playbook/v1.0.0.md
+#
+# Reviewer + critic: one prompt reviews the branch diff, a second prompt checks every
+# finding against the code and drops false positives. Changes no source files.
+#
+# Validate:  agentry playbook claude code-review-critic.playbook.yml --dry-run
+
+playbook: 1  # spec v1.0.0
+requires:
+  agentry: ">=0.4,<1"
+  engines: [claude]
+
+meta:
+  name: code-review-critic
+  version: 1.0.0
+  description: Review the branch diff, then verify each finding with a critic pass
+  authors: [agentry contributors]
+  license: Apache-2.0
+  homepage: https://github.com/OpenTechIL/agentry/tree/main/examples/playbooks
+  origin:
+    - https://dev.to/dohkoai/8-agentic-coding-patterns-that-ship-10x-faster-cursor-windsurf-claude-code-2h0j
+    - https://code.claude.com/docs/en/common-workflows
+
+vars:
+  BASE_REF:
+    description: Branch or commit to compare against
+    default: main
+
+defaults:
+  timeout: 15m
+
+steps:
+  - id: workdir
+    run: [mkdir, -p, .playbook]
+
+  - id: diff
+    name: Save the branch diff
+    run: "git diff {{BASE_REF}}...HEAD > .playbook/review.diff"
+
+  - id: diff-not-empty
+    name: There must be something to review
+    run: [test, -s, .playbook/review.diff]
+
+  - id: review
+    name: Review the diff
+    prompt: |
+      Review the change in `.playbook/review.diff` (the diff of this branch against
+      {{BASE_REF}}). Read the surrounding code where you need context.
+
+      Look for, in this order: correctness bugs, security problems, missing error
+      handling, missing or weak tests, performance problems, and unclear code.
+      Write `.playbook/review.md` with one entry per finding:
+      severity (blocker / major / minor / nit), file:line, the problem, a concrete
+      failure scenario, and a suggested fix. Do not edit any source file.
+
+  - id: critic
+    name: Verify every finding (critic pass)
+    prompt: |
+      You are a skeptical second reviewer. For each finding in `.playbook/review.md`,
+      open the code and decide whether it is real. Drop findings that are wrong,
+      speculative or already handled; downgrade overstated ones.
+      Write `.playbook/review-verified.md` with only the confirmed findings, most
+      severe first, and a one-line verdict at the top: "ready to merge" or
+      "changes requested". Do not edit any source file.
+
+  - id: check
+    run: [test, -s, .playbook/review-verified.md]

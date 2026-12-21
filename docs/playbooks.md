@@ -16,6 +16,20 @@ The format is defined by the versioned [playbook spec](spec/playbook/index.md) (
 [v1.0.0](spec/playbook/v1.0.0.md), file format `playbook: 1`). This page is the guide; the spec
 is the reference. The dry-run plan shows which spec version agentry checked the file against.
 
+To build one visually, open the **[playbook builder](playbook-builder/index.html)**: load a YAML file
+(upload, drag and drop, or paste), edit it as a flow of steps (click a step to edit it, **+** on a
+connector inserts one, drag to reorder; prompts get a Markdown editor with a visual mode and RTL/LTR), and download it as `<name>.v<version>-<YYMMDD>.yml`. It runs entirely in
+your browser, and you can also save the single HTML file and open it offline.
+
+To start from a working example, click **Examples** in the builder. It searches the
+`playbooks` section of agentry's catalog (`registry/repositories.json`) by name, description
+or tag, and opens the one you pick. Link straight to an example with
+`playbook-builder/index.html?example=<name>`. Use another catalog with `?catalog=<url>`, or
+open a catalog JSON file from **Catalog source** in the dialog. The twenty examples
+(TDD, explore-plan-code-commit, bug fix, code review, spec-driven feature, security audit,
+dependency upgrade, release notes and more) are in
+[`examples/playbooks/`](https://github.com/OpenTechIL/agentry/tree/main/examples/playbooks).
+
 To have your agent write playbooks for you, install the `create-playbook-agentry` skill
 (`agentry add create-playbook-agentry`). It writes the file, validates it with `--dry-run`,
 and runs it only when you ask. Tell it "dry run" and it stops after showing the plan.
@@ -168,5 +182,6 @@ not on PATH, the run stops before the first step.
 ## Not yet available
 
 Planned: playbooks from URLs (pinned by sha256), `prompt_file:`, continuing an engine
-session across prompts, resume after a failure, and playbooks listed in catalogs
-(`agentry playbook` with no argument, and `search`).
+session across prompts, resume after a failure, and running playbooks listed in catalogs
+(`agentry playbook` with no argument, and `search`). Today a catalog's `playbooks` section is
+read only by the playbook builder; the CLI runs local files only.

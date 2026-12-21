@@ -1,0 +1,59 @@
+# agentry playbook — spec v1.0.0
+# https://github.com/OpenTechIL/agentry/blob/main/docs/spec/playbook/v1.0.0.md
+#
+# Add a GitHub Actions CI workflow that matches the project's real lint, test and
+# build commands, and document it.
+#
+# Validate:  agentry playbook claude ci-pipeline-setup.playbook.yml --dry-run
+
+playbook: 1  # spec v1.0.0
+requires:
+  agentry: ">=0.4,<1"
+  engines: [claude]
+
+meta:
+  name: ci-pipeline-setup
+  version: 1.0.0
+  description: GitHub Actions workflow for lint, test and build, matched to the stack
+  authors: [agentry contributors]
+  license: Apache-2.0
+  homepage: https://github.com/OpenTechIL/agentry/tree/main/examples/playbooks
+  origin:
+    - https://docs.github.com/en/actions/get-started/quickstart
+    - https://muhammadusmangm.github.io/claude-code-best-practices/guides/ci-and-automation/
+
+vars:
+  DEFAULT_BRANCH:
+    description: Branch that CI protects
+    default: main
+  WORKFLOW_FILE:
+    description: Workflow file name under .github/workflows/
+    default: ci.yml
+    pattern: "^[A-Za-z0-9._-]+\\.ya?ml$"
+
+defaults:
+  timeout: 15m
+
+steps:
+  - id: workflow
+    name: Write the CI workflow
+    prompt: |
+      Detect this project's language, package manager and tooling from its files.
+      Write `.github/workflows/{{WORKFLOW_FILE}}`, a GitHub Actions workflow that runs
+      on pushes to `{{DEFAULT_BRANCH}}` and on pull requests, with:
+      - a pinned runtime version taken from the project's config
+      - dependency caching
+      - separate steps for install, lint, type-check (if configured), test and build
+      - `permissions: contents: read` and a `concurrency` group that cancels stale runs
+      Use only commands that exist in this repository. If the project already has a
+      workflow, extend it instead of duplicating it.
+
+  - id: check-workflow
+    run: [test, -s, ".github/workflows/{{WORKFLOW_FILE}}"]
+
+  - id: docs
+    name: Document CI
+    prompt: |
+      Add a CI status badge for `.github/workflows/{{WORKFLOW_FILE}}` at the top of
+      README.md, and a short "Continuous integration" section explaining what the
+      workflow checks and how to run the same checks locally.

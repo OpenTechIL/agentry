@@ -1,0 +1,72 @@
+# agentry playbook — spec v1.0.0
+# https://github.com/OpenTechIL/agentry/blob/main/docs/spec/playbook/v1.0.0.md
+#
+# Refactor without changing behavior: start from a green suite, pin current behavior
+# with characterization tests, commit that safety net, then refactor.
+#
+# Validate:  agentry playbook claude safe-refactor.playbook.yml --dry-run
+
+playbook: 1  # spec v1.0.0
+requires:
+  agentry: ">=0.4,<1"
+  engines: [claude]
+
+meta:
+  name: safe-refactor
+  version: 1.0.0
+  description: Characterization tests first, then a behavior-preserving refactor
+  authors: [agentry contributors]
+  license: Apache-2.0
+  homepage: https://github.com/OpenTechIL/agentry/tree/main/examples/playbooks
+  origin:
+    - https://code.claude.com/docs/en/common-workflows
+    - https://tweag.github.io/agentic-coding-handbook/WORKFLOWS
+
+vars:
+  TARGET:
+    description: File, module or folder to refactor
+  GOAL:
+    description: What the refactor should achieve
+    default: smaller functions, clearer names, no duplication
+  TEST_CMD:
+    description: Command that runs the test suite (e.g. "pytest -q", "npm test")
+
+defaults:
+  timeout: 20m
+
+steps:
+  - id: workdir
+    run: [mkdir, -p, .playbook]
+
+  - id: baseline
+    name: The suite must be green before we start
+    run: "{{TEST_CMD}}"
+
+  - id: characterize
+    name: Pin current behavior with tests
+    prompt: |
+      We are about to refactor `{{TARGET}}`. First, add characterization tests that
+      pin its CURRENT observable behavior, including odd edge cases (even if they look
+      like bugs; note those in `.playbook/refactor-notes.md` instead of fixing them).
+      Do not change `{{TARGET}}` itself.
+
+  - id: characterize-green
+    run: "{{TEST_CMD}}"
+
+  - id: commit-safety-net
+    run: "git add -A -- . ':!.playbook' && git commit -m 'test: characterization tests before refactor'"
+
+  - id: refactor
+    name: Refactor
+    prompt: |
+      Refactor `{{TARGET}}` to achieve: {{GOAL}}.
+      Behavior must not change: do not edit the tests you just added, and keep public
+      names and signatures unless every caller is updated in the same change.
+      Record notable decisions in `.playbook/refactor-notes.md`.
+
+  - id: test
+    name: Behavior is unchanged
+    run: "{{TEST_CMD}}"
+
+  - id: diffstat
+    run: "git diff --stat > .playbook/refactor-diffstat.txt"
