@@ -21,8 +21,8 @@ To build one visually, open the **[playbook builder](playbook-builder/index.html
 connector inserts one, drag to reorder; prompts get a Markdown editor with a visual mode and RTL/LTR), and download it as `<name>.v<version>-<YYMMDD>.yml`. It runs entirely in
 your browser, and you can also save the single HTML file and open it offline.
 
-To start from a working example, click **Examples** in the builder. It searches the
-`playbooks` section of agentry's catalog (`registry/repositories.json`) by name, description
+To start from a working example, click **Playbook catalog** in the builder. The builder loads
+the catalog when the page opens; the dialog searches the `playbooks` section of agentry's catalog (`registry/repositories.json`) by name, description
 or tag, and opens the one you pick. Link straight to an example with
 `playbook-builder/index.html?example=<name>`. Use another catalog with `?catalog=<url>`, or
 open a catalog JSON file from **Catalog source** in the dialog. The twenty examples

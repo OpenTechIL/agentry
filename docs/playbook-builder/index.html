@@ -373,7 +373,7 @@ dialog .df .grow { margin-inline-end: auto; align-self: center; color: var(--mut
     <button class="btn ghost" id="b-new" title="Start a new playbook"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span class="lbl-txt">New</span></button>
     <button class="btn ghost" id="b-open" title="Open a .yml / .yaml / .json file (Ctrl/⌘+O)"><svg class="i" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span class="lbl-txt">Open</span></button>
     <button class="btn ghost" id="b-paste" title="Paste YAML text"><svg class="i" viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/></svg><span class="lbl-txt">Paste</span></button>
-    <button class="btn ghost" id="b-examples" title="Search example playbooks in the agentry catalog"><svg class="i" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg><span class="lbl-txt">Examples</span></button>
+    <button class="btn ghost" id="b-catalog" title="Browse and search the playbook catalog"><svg class="i" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg><span class="lbl-txt">Playbook catalog</span></button>
     <span class="sep"></span>
     <button class="btn" id="b-copy" title="Copy the YAML"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><span class="lbl-txt">Copy</span></button>
     <button class="btn primary" id="b-save" title="Download (Ctrl/⌘+S)"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span class="lbl-txt">Download</span></button>
@@ -425,9 +425,9 @@ dialog .df .grow { margin-inline-end: auto; align-self: center; color: var(--mut
 </dialog>
 <dialog id="dlg-catalog" aria-labelledby="cat-title">
   <form method="dialog" class="cat">
-    <div class="dh" id="cat-title">Example playbooks</div>
+    <div class="dh" id="cat-title">Playbook catalog</div>
     <div class="db">
-      <input type="search" id="cat-q" placeholder="Search name, description or tag" title="Enter opens the first match" aria-label="Search example playbooks" autocomplete="off" spellcheck="false">
+      <input type="search" id="cat-q" placeholder="Search name, description or tag" title="Enter opens the first match" aria-label="Search the playbook catalog" autocomplete="off" spellcheck="false">
       <div class="cat-tags" id="cat-tags" aria-label="Filter by tag"></div>
       <div class="cat-list" id="cat-list" role="list" aria-live="polite"></div>
       <details class="cat-src">
@@ -1805,7 +1805,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var t = $('#tip'); t.innerHTML = '';
     if (prefs().hideTip) return;
     t.appendChild(h('div', { class: 'tip' }, icon('info'),
-      h('span', { html: '<strong>Your playbook as a flow.</strong> Steps run top to bottom; each must exit 0 for the next. Click a node to edit it in the Inspector, use <b>+</b> on a connector to insert a step, drag ⠿ to reorder. <b>Open</b> or <b>Paste</b> an existing file, or start from one of the <b>Examples</b>; <b>Download</b> when ready.' }),
+      h('span', { html: '<strong>Your playbook as a flow.</strong> Steps run top to bottom; each must exit 0 for the next. Click a node to edit it in the Inspector, use <b>+</b> on a connector to insert a step, drag ⠿ to reorder. <b>Open</b> or <b>Paste</b> an existing file, or start from the <b>Playbook catalog</b>; <b>Download</b> when ready.' }),
       iconBtn('x', 'Hide this tip', function () { setPref('hideTip', true); renderTip(); })));
   }
 
@@ -1888,7 +1888,7 @@ document.addEventListener('DOMContentLoaded', function () {
   function catStatus(msg, isErr) { var el = $('#cat-status'); el.textContent = msg || ''; el.classList.toggle('err', !!isErr); }
   function setCatalog(index, base, label) {
     C.items = Core.catalogPlaybooks(index, base); C.tag = '';
-    catStatus(C.items.length ? C.items.length + ' example playbook(s) from ' + label : 'This catalog lists no playbooks (no "playbooks" section).', !C.items.length);
+    catStatus(C.items.length ? C.items.length + ' playbook(s) from ' + label : 'This catalog lists no playbooks (no "playbooks" section).', !C.items.length);
     renderCatalog();
   }
   function loadCatalog(url) {
@@ -1916,7 +1916,7 @@ document.addEventListener('DOMContentLoaded', function () {
     });
     var hits = Core.searchCatalog(C.items, $('#cat-q').value, C.tag);
     $('#cat-count').textContent = C.items.length ? hits.length + ' of ' + C.items.length : '';
-    if (!hits.length && C.items.length) list.appendChild(h('div', { class: 'cat-empty', text: 'No example matches. Clear the search or the tag filter.' }));
+    if (!hits.length && C.items.length) list.appendChild(h('div', { class: 'cat-empty', text: 'No playbook matches. Clear the search or the tag filter.' }));
     hits.forEach(function (it) {
       list.appendChild(h('div', { class: 'cat-item', role: 'listitem', 'data-name': it.name, ondblclick: function () { openExample(it); } },
         h('div', { class: 'cat-main' },
@@ -1948,7 +1948,7 @@ document.addEventListener('DOMContentLoaded', function () {
     setTimeout(function () { $('#cat-q').focus(); $('#cat-q').select(); }, 0);
     ensureCatalog(); renderCatalog();
   }
-  $('#b-examples').onclick = openCatalogDialog;
+  $('#b-catalog').onclick = openCatalogDialog;
   $('#cat-q').addEventListener('input', renderCatalog);
   $('#cat-q').addEventListener('keydown', function (e) {
     if (e.key !== 'Enter') return;
@@ -1990,7 +1990,10 @@ document.addEventListener('DOMContentLoaded', function () {
       var it = (C.items || []).filter(function (x) { return x.name === wanted; })[0];
       if (it) openExample(it); else message('Example not found', '<p>The catalog has no playbook named <code>' + esc(wanted) + '</code>.</p>');
     });
-  } else if (restored) toast('Restored your last draft', 'Start new', function () { $('#b-new').click(); });
+  } else {
+    if (restored) toast('Restored your last draft', 'Start new', function () { $('#b-new').click(); });
+    ensureCatalog();  // load the catalog source up front so the Playbook catalog opens ready
+  }
   window.__builder = { S: S, Core: Core, loadText: loadText, htmlToMd: htmlToMd, select: select, catalog: C, openExample: openExample };
 });
 </script>
