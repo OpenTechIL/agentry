@@ -26,8 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Catalogs can list example playbooks in a new `playbooks` section (summary, raw `url`, spec,
   engines, tags). agentry's catalog lists all twenty examples. The CLI does not read this
   section yet, and older versions ignore it.
-- The playbook builder's **Examples** button searches the catalog's playbooks by name,
-  description or tag and opens one. You can also deep-link with `?example=<name>` and choose
+- The playbook builder's **Playbook catalog** button searches the catalog's playbooks by name,
+  description or tag and opens one. The builder loads the catalog when the page opens. You can also deep-link with `?example=<name>` and choose
   another catalog with `?catalog=<url>` or a local JSON file.
 - Playbook spec v1.0.0 (`docs/spec/playbook/v1.0.0.md`): the versioned, frozen reference for
   the `playbook: 1` file format, with an index of versions and the rules for changing it. The
