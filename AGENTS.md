@@ -30,7 +30,8 @@ Python package, `src/` layout, built with `hatchling`, managed with [`uv`](https
 - **The playbook spec is versioned; published versions are frozen.** Any change to what a
   playbook may contain or how it runs gets a new `docs/spec/playbook/vX.Y.Z.md` (copied from the
   current one), a row in `docs/spec/playbook/index.md`, a new `SPEC_VERSION` in
-  `playbook/schema.py`, and an updated citation in `skills/create-playbook-agentry/`. Never edit
+  `playbook/schema.py`, an updated citation in `skills/create-playbook-agentry/`, and an entry in
+  the `#spec-registry` block of `docs/playbook-builder/index.html`. Never edit
   an old version file except for typos. `tests/test_playbook_spec.py` enforces the links.
 - Don't add a dependency without a clear reason; runtime deps are deliberately minimal
   (`typer`, `rich`, `pydantic`, `ruamel.yaml`, `tomlkit`).
@@ -120,6 +121,8 @@ Testing rules:
   [docs/branding-kit.md](docs/branding-kit.md)).
 - Prefer extending `BUILTIN_TARGETS` / descriptors over branching on a specific tool name in
   logic.
+- **An example playbook is two edits.** Add the file to `examples/playbooks/` and its entry to
+  `playbooks` in `registry/repositories.json`; `tests/test_example_playbooks.py` checks they match.
 
 ## Where to add new tips
 

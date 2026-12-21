@@ -1,0 +1,73 @@
+# agentry playbook — spec v1.0.0
+# https://github.com/OpenTechIL/agentry/blob/main/docs/spec/playbook/v1.0.0.md
+#
+# Make a codebase agent-ready and newcomer-ready: install agentry's skills, then write
+# an architecture overview, an AGENTS.md with the project's real commands, and an
+# onboarding guide.
+#
+# Validate:  agentry playbook claude codebase-onboarding.playbook.yml --dry-run
+
+playbook: 1  # spec v1.0.0
+requires:
+  agentry: ">=0.4,<1"
+  engines: [claude]
+
+meta:
+  name: codebase-onboarding
+  version: 1.0.0
+  description: Architecture overview, AGENTS.md and onboarding guide, with agentry set up
+  authors: [agentry contributors]
+  license: Apache-2.0
+  homepage: https://github.com/OpenTechIL/agentry/tree/main/examples/playbooks
+  origin:
+    - https://code.claude.com/docs/en/common-workflows
+    - https://agents.md/
+
+vars:
+  DOCS_DIR:
+    description: Folder for project docs
+    default: docs
+
+defaults:
+  timeout: 15m
+
+steps:
+  - id: agentry-init
+    name: Set up agentry (skipped if already set up)
+    agentry: [init, --target, "{{ENGINE}}"]
+    continue_on_error: true
+
+  - id: add-use-agentry
+    agentry: [add, use-agentry]
+
+  - id: sync
+    agentry: [sync]
+
+  - id: architecture
+    name: Write the architecture overview
+    prompt: |
+      Study this repository: entry points, main modules, data flow, external
+      services, build and deploy setup. Write `{{DOCS_DIR}}/ARCHITECTURE.md` with a
+      one-paragraph overview, a Mermaid diagram of the main components (in a
+      ```mermaid fence), a module map (path → responsibility), the request or data
+      lifecycle, and the key design decisions you can infer.
+
+  - id: agents-md
+    name: Write AGENTS.md
+    prompt: |
+      Write `AGENTS.md` at the repository root, the instructions file AI coding agents
+      read first: what the project is, setup, how to build, test, lint and format
+      (exact commands taken from the repo's config, never invented), code style and
+      conventions, and things an agent must never do here. Link to
+      `{{DOCS_DIR}}/ARCHITECTURE.md`. If AGENTS.md already exists, update it in place.
+
+  - id: onboarding
+    name: Write the onboarding guide
+    prompt: |
+      Write `{{DOCS_DIR}}/ONBOARDING.md` for a new developer on {{PROJECT_NAME}}:
+      a first-day checklist, where to start reading the code, the five most
+      important files, common tasks with the exact steps, and a glossary of
+      project-specific terms.
+
+  - id: check
+    run: [test, -s, AGENTS.md]

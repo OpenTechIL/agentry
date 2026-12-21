@@ -1,0 +1,75 @@
+# agentry playbook — spec v1.0.0
+# https://github.com/OpenTechIL/agentry/blob/main/docs/spec/playbook/v1.0.0.md
+#
+# Measure first, optimize second: benchmark, find the hot spots, apply the most
+# valuable optimization, confirm behavior, and benchmark again.
+#
+# Validate:  agentry playbook claude performance-investigation.playbook.yml --dry-run
+
+playbook: 1  # spec v1.0.0
+requires:
+  agentry: ">=0.4,<1"
+  engines: [claude]
+
+meta:
+  name: performance-investigation
+  version: 1.0.0
+  description: Benchmark, analyze hot spots, optimize, verify and re-measure
+  authors: [agentry contributors]
+  license: Apache-2.0
+  homepage: https://github.com/OpenTechIL/agentry/tree/main/examples/playbooks
+  origin:
+    - https://addyosmani.com/blog/ai-coding-workflow/
+
+vars:
+  SYMPTOM:
+    description: What is slow, and how slow (e.g. "GET /search takes 2s for 10k rows")
+  BENCH_CMD:
+    description: Command that measures the slow path and prints timings
+  TEST_CMD:
+    description: Command that runs the test suite
+
+defaults:
+  timeout: 30m
+
+steps:
+  - id: workdir
+    run: [mkdir, -p, .playbook]
+
+  - id: bench-before
+    name: Baseline benchmark
+    run: "{{BENCH_CMD}} > .playbook/bench-before.txt 2>&1"
+
+  - id: analyze
+    name: Find the hot spots (no changes)
+    prompt: |
+      Symptom: {{SYMPTOM}}
+      Baseline numbers are in `.playbook/bench-before.txt`.
+
+      Trace the slow path through the code. Look for repeated work, N+1 queries,
+      quadratic loops, missing indexes or caches, unnecessary I/O and serialization.
+      Write `.playbook/perf-analysis.md`: each suspected hot spot with file:line,
+      the evidence, the expected gain, and the risk of changing it. Rank them.
+      Do not change any code.
+
+  - id: optimize
+    name: Apply the top optimization
+    prompt: |
+      Implement the highest-ranked optimization in `.playbook/perf-analysis.md`.
+      Keep behavior identical and the change small. Note what you did at the end of
+      the analysis file.
+
+  - id: test
+    name: Behavior is unchanged
+    run: "{{TEST_CMD}}"
+
+  - id: bench-after
+    run: "{{BENCH_CMD}} > .playbook/bench-after.txt 2>&1"
+
+  - id: report
+    name: Compare before and after
+    prompt: |
+      Compare `.playbook/bench-before.txt` and `.playbook/bench-after.txt`. Write
+      `.playbook/perf-report.md`: the numbers before and after, the change made, and
+      the next optimizations worth trying. If there is no real gain, say so plainly
+      and recommend reverting.

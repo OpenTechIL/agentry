@@ -1,0 +1,81 @@
+# agentry playbook — spec v1.0.0
+# https://github.com/OpenTechIL/agentry/blob/main/docs/spec/playbook/v1.0.0.md
+#
+# Upgrade outdated dependencies in a planned order, reinstall, and repair any
+# breakage until the tests pass.
+#
+# Validate:  agentry playbook claude dependency-upgrade.playbook.yml --dry-run
+# Example (Node):   --var OUTDATED_CMD="npm outdated" --var INSTALL_CMD="npm install" --var TEST_CMD="npm test"
+# Example (Python): --var OUTDATED_CMD="uv pip list --outdated" --var INSTALL_CMD="uv sync" --var TEST_CMD="uv run pytest -q"
+
+playbook: 1  # spec v1.0.0
+requires:
+  agentry: ">=0.4,<1"
+  engines: [claude]
+
+meta:
+  name: dependency-upgrade
+  version: 1.0.0
+  description: Plan and apply dependency upgrades, then fix breakage until green
+  authors: [agentry contributors]
+  license: Apache-2.0
+  homepage: https://github.com/OpenTechIL/agentry/tree/main/examples/playbooks
+  origin:
+    - https://kilo.ai/articles/agentic-coding-workflows
+
+vars:
+  OUTDATED_CMD:
+    description: Command that lists outdated dependencies
+  INSTALL_CMD:
+    description: Command that installs dependencies after the manifest changes
+  TEST_CMD:
+    description: Command that runs the test suite
+  INCLUDE_MAJOR:
+    description: Also take major-version upgrades (yes / no)
+    default: "no"
+    pattern: "^(yes|no)$"
+
+defaults:
+  timeout: 30m
+
+steps:
+  - id: workdir
+    run: [mkdir, -p, .playbook]
+
+  - id: baseline
+    name: The suite must be green before upgrading
+    run: "{{TEST_CMD}}"
+
+  - id: outdated
+    name: List outdated dependencies
+    run: "{{OUTDATED_CMD}} > .playbook/outdated.txt 2>&1"
+    continue_on_error: true
+
+  - id: plan-and-edit
+    name: Plan the upgrades and edit the manifest
+    prompt: |
+      Read `.playbook/outdated.txt`. Include major-version upgrades: {{INCLUDE_MAJOR}}.
+      Write `.playbook/upgrade-plan.md`: each package, from → to, the risk, and for a
+      major upgrade the breaking changes you know of and where this code is affected.
+      Then edit the dependency manifest(s) to the planned versions. Do not touch lock
+      files by hand; the next step regenerates them.
+
+  - id: install
+    run: "{{INSTALL_CMD}}"
+
+  - id: test-first-pass
+    run: "{{TEST_CMD}} > .playbook/upgrade-tests.txt 2>&1"
+    continue_on_error: true
+
+  - id: fix
+    name: Adapt the code to the new versions
+    prompt: |
+      Read `.playbook/upgrade-tests.txt`. Fix any failure caused by the upgrades by
+      adapting the code to the new APIs. If an upgrade cannot be made to work, revert
+      that one package in the manifest and record why in `.playbook/upgrade-plan.md`.
+
+  - id: reinstall
+    run: "{{INSTALL_CMD}}"
+
+  - id: test
+    run: "{{TEST_CMD}}"

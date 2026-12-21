@@ -288,6 +288,14 @@ or via an overlay/hand-written `target_profiles`) only makes it *resolvable* —
 <name>` (or `agentry init -t <name>` on an existing project) is the separate step that actually
 activates it for the current project, by adding it to `targets:` and syncing.
 
+**Example playbooks in a catalog (`playbooks`).** A catalog may also list example playbooks:
+`"playbooks": {"<name>": {"summary", "url", "spec", "engines": [], "tags": []}}`
+(`models.PlaybookCatalogEntry`). `url` serves the raw YAML. Only the visual playbook builder
+reads this section: it searches it and fetches `url` in the browser. The CLI does not fetch or
+run catalog playbooks yet (spec v1.0.0 §12), and older agentry versions ignore the key.
+agentry's own entries point at `examples/playbooks/` on `main`, and
+`tests/test_example_playbooks.py` keeps the files and the catalog in step.
+
 **Authoring a catalog (`agentry catalog add-repo`).** Add an entry from a git/GitHub URL — a browser
 `…/tree/<ref>/<subdir>` URL infers the `ref` and `subdir`; the name defaults to the repo
 basename. `--discover` clones the repo and pre-fills `expose` from the components it finds. The

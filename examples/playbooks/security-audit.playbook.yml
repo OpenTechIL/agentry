@@ -1,0 +1,74 @@
+# agentry playbook — spec v1.0.0
+# https://github.com/OpenTechIL/agentry/blob/main/docs/spec/playbook/v1.0.0.md
+#
+# A report-only security review: run the stack's dependency audit, review the code
+# against the OWASP Top 10, then have a critic pass confirm each finding.
+# No source file is changed.
+#
+# Validate:  agentry playbook claude security-audit.playbook.yml --dry-run
+# Example:   --var AUDIT_CMD="npm audit"   or   --var AUDIT_CMD="pip-audit"
+
+playbook: 1  # spec v1.0.0
+requires:
+  agentry: ">=0.4,<1"
+  engines: [claude]
+
+meta:
+  name: security-audit
+  version: 1.0.0
+  description: Dependency audit plus OWASP-style code review, verified by a critic
+  authors: [agentry contributors]
+  license: Apache-2.0
+  homepage: https://github.com/OpenTechIL/agentry/tree/main/examples/playbooks
+  origin:
+    - https://owasp.org/www-project-top-ten/
+    - https://ssojet.com/blog/best-coding-agent-prompts
+
+vars:
+  AUDIT_CMD:
+    description: Dependency vulnerability scanner for this stack
+    default: "echo no dependency audit configured"
+  SCOPE:
+    description: Folder to review
+    default: .
+
+defaults:
+  timeout: 20m
+
+steps:
+  - id: workdir
+    run: [mkdir, -p, .playbook]
+
+  - id: dependency-audit
+    name: Audit dependencies
+    run: "{{AUDIT_CMD}} > .playbook/dependency-audit.txt 2>&1"
+    continue_on_error: true
+
+  - id: review
+    name: Review the code (report only)
+    prompt: |
+      Perform a security review of `{{SCOPE}}`. Do not modify any file except the
+      report. Check for:
+      - injection (SQL, shell, template, path traversal) and unsafe deserialization
+      - broken authentication, session handling and access control
+      - secrets, tokens or keys committed to the repository
+      - missing input validation and output encoding (XSS)
+      - insecure crypto, TLS verification turned off, weak randomness
+      - SSRF and unsafe outbound requests
+      - logging of sensitive data
+      Also read `.playbook/dependency-audit.txt`.
+
+      Write `.playbook/security-review.md`: one entry per finding with severity
+      (critical / high / medium / low), file:line, the attack scenario, and the fix.
+
+  - id: verify
+    name: Confirm each finding (critic pass)
+    prompt: |
+      Re-check every finding in `.playbook/security-review.md` against the code.
+      Is the input actually attacker-controlled? Is there a guard elsewhere? Remove
+      false positives and correct severities. Write the confirmed findings, most
+      severe first, to `SECURITY-REVIEW.md` with a short executive summary on top.
+      Do not include secret values in the report; reference their location only.
+
+  - id: check
+    run: [test, -s, SECURITY-REVIEW.md]

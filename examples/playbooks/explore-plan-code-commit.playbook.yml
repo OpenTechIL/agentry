@@ -1,0 +1,96 @@
+# agentry playbook — spec v1.0.0
+# https://github.com/OpenTechIL/agentry/blob/main/docs/spec/playbook/v1.0.0.md
+#
+# The canonical agentic loop: explore the code, write a plan, implement it, test,
+# fix, and commit. Exploration and planning change no code.
+#
+# Validate:  agentry playbook claude explore-plan-code-commit.playbook.yml --dry-run
+# Run:       agentry playbook claude explore-plan-code-commit.playbook.yml \
+#              --var TASK="Add pagination to the /users endpoint" --var TEST_CMD="pytest -q"
+
+playbook: 1  # spec v1.0.0
+requires:
+  agentry: ">=0.4,<1"
+  engines: [claude]
+
+meta:
+  name: explore-plan-code-commit
+  version: 1.0.0
+  description: Explore, plan, implement, test and commit one change
+  authors: [agentry contributors]
+  license: Apache-2.0
+  homepage: https://github.com/OpenTechIL/agentry/tree/main/examples/playbooks
+  origin:
+    - https://code.claude.com/docs/en/common-workflows
+    - https://www.anthropic.com/engineering/claude-code-best-practices
+
+vars:
+  TASK:
+    description: The change to make, in one or two sentences
+  TEST_CMD:
+    description: Command that runs the test suite (e.g. "pytest -q", "npm test")
+
+defaults:
+  timeout: 20m
+
+steps:
+  - id: workdir
+    name: Create the scratch folder for notes
+    run: [mkdir, -p, .playbook]
+
+  - id: explore
+    name: Explore the relevant code (no changes)
+    prompt: |
+      Task: {{TASK}}
+
+      Explore this repository to understand what the task touches. Do NOT change any
+      source file yet. Write your findings to `.playbook/exploration.md`:
+      - the files and functions involved, with paths
+      - how data flows through them today
+      - existing tests that cover this area
+      - risks, unknowns and conventions the change must follow
+
+  - id: plan
+    name: Write the implementation plan
+    prompt: |
+      Task: {{TASK}}
+
+      Read `.playbook/exploration.md`. Write a step-by-step implementation plan to
+      `.playbook/plan.md`: the files to change, the order of changes, the tests to add
+      or update, and how to tell the task is done. Keep it short. Do not edit code yet.
+
+  - id: check-plan
+    run: [test, -s, .playbook/plan.md]
+
+  - id: implement
+    name: Implement the plan
+    prompt: |
+      Implement `.playbook/plan.md` for the task: {{TASK}}
+      Follow the plan and the conventions noted in `.playbook/exploration.md`.
+      Add or update tests for the new behavior. You cannot run shell commands in this
+      step; the next step runs the tests.
+
+  - id: test-first-pass
+    name: Run the tests (failures are fixed next)
+    run: "{{TEST_CMD}} > .playbook/test-output.txt 2>&1"
+    continue_on_error: true
+
+  - id: fix
+    name: Fix any failing tests
+    prompt: |
+      Read `.playbook/test-output.txt`. If any test failed, fix the code (not the
+      intent of the tests) so the suite passes. If everything passed, change nothing.
+
+  - id: test
+    name: Tests must pass
+    run: "{{TEST_CMD}}"
+
+  - id: commit-message
+    name: Write the commit message
+    prompt: |
+      Write a commit message for the change to `.playbook/commit-message.txt`:
+      an imperative subject line under 72 characters, a blank line, then a short body
+      explaining what changed and why. Base it on `.playbook/plan.md` and the diff.
+
+  - id: commit
+    run: "git add -A -- . ':!.playbook' && git commit -F .playbook/commit-message.txt"

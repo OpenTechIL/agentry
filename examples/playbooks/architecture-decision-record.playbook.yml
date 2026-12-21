@@ -1,0 +1,67 @@
+# agentry playbook — spec v1.0.0
+# https://github.com/OpenTechIL/agentry/blob/main/docs/spec/playbook/v1.0.0.md
+#
+# Write an Architecture Decision Record: gather the constraints from the code,
+# draft the ADR in MADR format, then have a critic challenge it.
+#
+# Validate:  agentry playbook claude architecture-decision-record.playbook.yml --dry-run
+
+playbook: 1  # spec v1.0.0
+requires:
+  agentry: ">=0.4,<1"
+  engines: [claude]
+
+meta:
+  name: architecture-decision-record
+  version: 1.0.0
+  description: Research, draft and challenge an ADR for a technical decision
+  authors: [agentry contributors]
+  license: Apache-2.0
+  homepage: https://github.com/OpenTechIL/agentry/tree/main/examples/playbooks
+  origin:
+    - https://adr.github.io/madr/
+
+vars:
+  DECISION:
+    description: The question to decide (e.g. "Which message queue for order events?")
+  OPTIONS:
+    description: Candidate options, comma-separated (leave empty to let the agent propose)
+    default: ""
+  ADR_DIR:
+    description: Folder that holds ADRs
+    default: docs/adr
+
+defaults:
+  timeout: 15m
+
+steps:
+  - id: context
+    name: Gather constraints from the codebase
+    prompt: |
+      Decision to make: {{DECISION}}
+      Candidate options: {{OPTIONS}}
+
+      Study the codebase and any existing ADRs in `{{ADR_DIR}}/` for the constraints
+      that bear on this decision: current stack, scale, deployment, team conventions
+      and earlier decisions. Write them to `{{ADR_DIR}}/.context-notes.md`.
+      If no options were given, propose two to four realistic ones there.
+
+  - id: draft
+    name: Draft the ADR
+    prompt: |
+      Using `{{ADR_DIR}}/.context-notes.md`, write a new ADR in `{{ADR_DIR}}/`, named
+      with the next free number (`NNNN-short-title.md`, starting at 0001). Use the
+      MADR format: Title, Status (proposed), Date ({{DATE}}), Context and problem
+      statement, Decision drivers, Considered options, Decision outcome with
+      justification, Consequences (good and bad), and Pros and cons of each option.
+
+  - id: challenge
+    name: Challenge the decision
+    prompt: |
+      Act as a skeptical principal engineer. Review the ADR you just wrote: is a
+      driver missing, is an option dismissed unfairly, are the consequences honest?
+      Improve the ADR in place and add a "Review notes" section listing what changed.
+      Then delete `{{ADR_DIR}}/.context-notes.md`.
+
+  - id: check
+    run: "ls {{ADR_DIR}}/[0-9][0-9][0-9][0-9]-*.md"

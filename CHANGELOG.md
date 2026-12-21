@@ -11,6 +11,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Playbook builder (`docs/playbook-builder/index.html`, on the docs site at `/playbook-builder/`):
+  a single self-contained HTML page that loads a playbook (upload, drag and drop, or paste),
+  shows it as a flow (Start → Inputs → steps → Done, with an inspector for the selected node,
+  insert-on-connector, drag to reorder and keyboard navigation), edits Markdown prompts with a
+  visual mode and RTL/LTR, checks it
+  against the selected spec version, previews the plan, and downloads
+  `<name>.v<version>-<YYMMDD>.yml`. No backend; supports every published spec version.
+- Twenty example playbooks in `examples/playbooks/` for common AI-coding workflows: explore,
+  plan, code and commit; TDD red-green-refactor; reproduce-first bug fix; code review with a
+  critic pass; spec-driven feature; PRD to tasks; safe refactor; coverage boost; README and
+  API docs; security audit; dependency upgrade; performance; onboarding; migration; release
+  notes; CI setup; ADR; postmortem; and lint/type cleanup.
+- Catalogs can list example playbooks in a new `playbooks` section (summary, raw `url`, spec,
+  engines, tags). agentry's catalog lists all twenty examples. The CLI does not read this
+  section yet, and older versions ignore it.
+- The playbook builder's **Examples** button searches the catalog's playbooks by name,
+  description or tag and opens one. You can also deep-link with `?example=<name>` and choose
+  another catalog with `?catalog=<url>` or a local JSON file.
 - Playbook spec v1.0.0 (`docs/spec/playbook/v1.0.0.md`): the versioned, frozen reference for
   the `playbook: 1` file format, with an index of versions and the rules for changing it. The
   playbook plan now shows the spec version (`format  playbook: 1 (spec v1.0.0)`).

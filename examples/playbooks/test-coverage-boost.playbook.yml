@@ -1,0 +1,66 @@
+# agentry playbook — spec v1.0.0
+# https://github.com/OpenTechIL/agentry/blob/main/docs/spec/playbook/v1.0.0.md
+#
+# Measure coverage, have the agent write tests for the riskiest untested code, and
+# measure again. Only test files change.
+#
+# Validate:  agentry playbook claude test-coverage-boost.playbook.yml --dry-run
+# Example:   --var COVERAGE_CMD="pytest --cov=src --cov-report=term-missing"
+
+playbook: 1  # spec v1.0.0
+requires:
+  agentry: ">=0.4,<1"
+  engines: [claude]
+
+meta:
+  name: test-coverage-boost
+  version: 1.0.0
+  description: Find untested code paths and add meaningful tests for them
+  authors: [agentry contributors]
+  license: Apache-2.0
+  homepage: https://github.com/OpenTechIL/agentry/tree/main/examples/playbooks
+  origin:
+    - https://ssojet.com/blog/best-coding-agent-prompts
+    - https://www.anthropic.com/engineering/claude-code-best-practices
+
+vars:
+  COVERAGE_CMD:
+    description: Command that runs the tests with a coverage report on stdout
+  TARGET:
+    description: Folder or module to focus on
+    default: src
+
+defaults:
+  timeout: 20m
+
+steps:
+  - id: workdir
+    run: [mkdir, -p, .playbook]
+
+  - id: coverage-before
+    name: Measure coverage
+    run: "{{COVERAGE_CMD}} > .playbook/coverage-before.txt 2>&1"
+    continue_on_error: true
+
+  - id: write-tests
+    name: Test the riskiest untested code
+    prompt: |
+      Read `.playbook/coverage-before.txt`. Within `{{TARGET}}`, pick the untested
+      code that matters most: error handling, branching business logic, parsing and
+      boundary conditions. Skip trivial getters and generated code.
+
+      Write tests that assert real behavior (not just that code runs), following the
+      existing test style. Do not change production code. If you find a bug, write
+      the test to document it, mark it as an expected failure the way this test
+      framework does, and list it in `.playbook/coverage-findings.md`.
+
+  - id: coverage-after
+    name: Tests pass and coverage is measured again
+    run: "{{COVERAGE_CMD}} > .playbook/coverage-after.txt 2>&1"
+
+  - id: report
+    name: Summarize the improvement
+    prompt: |
+      Compare `.playbook/coverage-before.txt` with `.playbook/coverage-after.txt`.
+      Append to `.playbook/coverage-findings.md`: coverage before and after, the
+      tests added and what they protect, and the remaining gaps worth covering next.

@@ -36,7 +36,15 @@ from a playbook's own `meta.version`.
 4. Update `SPEC_VERSION` in `src/agentry/playbook/schema.py`. For a MAJOR change, also add the new
    format to `SUPPORTED_FORMATS`.
 5. Update the `create-playbook-agentry` skill to cite the new version file.
-6. Add a line to `CHANGELOG.md`.
+6. Add the version to the `#spec-registry` block in `docs/playbook-builder/index.html` (and teach
+   the builder any new keys). Set the old entry's `status` to `superseded`.
+7. Add a line to `CHANGELOG.md`.
 
 `tests/test_playbook_spec.py` checks that the current version file exists, that it documents
-every key the code accepts, and that the skill cites it.
+every key the code accepts, that the skill cites it, and that the builder lists every version.
+
+## Visual builder
+
+The [playbook builder](../../playbook-builder/index.html) edits playbooks in the browser and supports
+every version listed above. It picks the version from the file's `# spec vX.Y.Z` comment, or the
+newest version for its `playbook:` format.

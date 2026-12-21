@@ -1,0 +1,93 @@
+# agentry playbook — spec v1.0.0
+# https://github.com/OpenTechIL/agentry/blob/main/docs/spec/playbook/v1.0.0.md
+#
+# Spec-driven development: requirements → design → task list → implementation.
+# The spec files stay in the repo as the record of what was built and why.
+#
+# Validate:  agentry playbook claude spec-driven-feature.playbook.yml --dry-run
+
+playbook: 1  # spec v1.0.0
+requires:
+  agentry: ">=0.4,<1"
+  engines: [claude]
+
+meta:
+  name: spec-driven-feature
+  version: 1.0.0
+  description: Requirements, design and tasks first, then implement from the tasks
+  authors: [agentry contributors]
+  license: Apache-2.0
+  homepage: https://github.com/OpenTechIL/agentry/tree/main/examples/playbooks
+  origin:
+    - https://martinfowler.com/articles/structured-prompt-driven/
+    - https://dev.to/novaelvaris/prompt-chaining-for-developers-build-reliable-ai-workflows-in-5-steps-39ng
+
+vars:
+  FEATURE:
+    description: The feature to build, as you would describe it to a teammate
+  SLUG:
+    description: Short kebab-case name for the feature folder
+    pattern: "^[a-z0-9]+(-[a-z0-9]+)*$"
+  SPECS_DIR:
+    description: Folder that holds feature specs
+    default: docs/specs
+  TEST_CMD:
+    description: Command that runs the test suite (e.g. "pytest -q", "npm test")
+
+defaults:
+  timeout: 20m
+
+steps:
+  - id: requirements
+    name: Write the requirements
+    prompt: |
+      Feature: {{FEATURE}}
+
+      Read the codebase enough to understand where this feature fits. Write
+      `{{SPECS_DIR}}/{{SLUG}}/requirements.md` with:
+      - user stories ("As a …, I want …, so that …")
+      - acceptance criteria for each story, in WHEN … THEN … form
+      - non-goals
+      - open questions, each with the assumption you will make for now
+      Do not write code.
+
+  - id: design
+    name: Write the technical design
+    prompt: |
+      From `{{SPECS_DIR}}/{{SLUG}}/requirements.md`, write
+      `{{SPECS_DIR}}/{{SLUG}}/design.md`: the components and files to change, data
+      model and interface changes, error handling, and the testing approach.
+      Follow the patterns already used in this codebase. Do not write code.
+
+  - id: tasks
+    name: Break the design into tasks
+    prompt: |
+      From the requirements and design in `{{SPECS_DIR}}/{{SLUG}}/`, write
+      `{{SPECS_DIR}}/{{SLUG}}/tasks.md`: an ordered checklist (`- [ ] …`) of small,
+      independently testable tasks. Each task names the files it touches and the
+      acceptance criteria it satisfies. Do not write code.
+
+  - id: check-spec
+    run: [test, -s, "{{SPECS_DIR}}/{{SLUG}}/tasks.md"]
+
+  - id: implement
+    name: Implement the tasks in order
+    prompt: |
+      Implement `{{SPECS_DIR}}/{{SLUG}}/tasks.md` task by task, with tests for each.
+      Tick each task (`- [x]`) as you finish it. If the design turns out to be wrong,
+      update `design.md` and note why. You cannot run shell commands here; the next
+      step runs the tests.
+
+  - id: test-first-pass
+    run: "{{TEST_CMD}} > {{SPECS_DIR}}/{{SLUG}}/test-output.txt 2>&1"
+    continue_on_error: true
+
+  - id: fix
+    name: Fix failures and finish open tasks
+    prompt: |
+      Read `{{SPECS_DIR}}/{{SLUG}}/test-output.txt` and fix any failing test. Then
+      finish any task in `tasks.md` that is still unticked. Delete `test-output.txt`
+      when you are done.
+
+  - id: test
+    run: "{{TEST_CMD}}"
