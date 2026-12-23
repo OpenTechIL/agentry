@@ -1,0 +1,71 @@
+# agentry playbook — spec v1.0.0
+# https://github.com/OpenTechIL/agentry/blob/main/docs/spec/playbook/v1.0.0.md
+#
+# Turn a product idea into a PRD, have a critic pass find its gaps, then derive a
+# technical plan and a task breakdown ready for a sprint. Writes docs only.
+#
+# Validate:  agentry playbook claude prd-to-tasks.playbook.yml --dry-run
+
+playbook: 1  # spec v1.0.0
+requires:
+  agentry: ">=0.4,<1"
+  engines: [claude]
+
+meta:
+  name: prd-to-tasks
+  version: 1.0.0
+  description: Product idea to PRD, critique, technical plan and task breakdown
+  authors: [agentry contributors]
+  license: Apache-2.0
+  homepage: https://github.com/OpenTechIL/agentry/tree/main/examples/playbooks
+  origin:
+    - https://dev.to/novaelvaris/prd-implementation-plan-a-prompted-spec-to-tasks-workflow-17mb
+    - https://dev.to/unfairhq/from-vibe-coding-to-production-how-to-build-a-traceable-prd-to-prompt-workflow-for-shipping-e82
+
+vars:
+  IDEA:
+    description: The product idea or problem, in a few sentences
+  DOCS_DIR:
+    description: Folder for product docs
+    default: docs/product
+
+defaults:
+  timeout: 15m
+
+steps:
+  - id: prd
+    name: Write the PRD
+    prompt: |
+      Product idea: {{IDEA}}
+
+      Write `{{DOCS_DIR}}/prd.md`, a product requirements document with these
+      sections: Problem, Target users, Goals, Non-goals, User stories, Functional
+      requirements (numbered FR-1, FR-2, …), Non-functional requirements, Success
+      metrics, Risks, Open questions. Be specific and testable; avoid filler.
+
+  - id: critique
+    name: Critique the PRD
+    prompt: |
+      Act as a demanding product lead. Review `{{DOCS_DIR}}/prd.md` for vague
+      requirements, missing edge cases, untestable metrics and contradictions.
+      Fix what you can directly in `prd.md`, and list what needs a human decision
+      under "Open questions". Add a short "Revision notes" section at the end.
+
+  - id: tech-plan
+    name: Write the technical plan
+    prompt: |
+      Read `{{DOCS_DIR}}/prd.md` and this repository. Write
+      `{{DOCS_DIR}}/tech-plan.md`: architecture, components to add or change,
+      data model, APIs, rollout and migration, and testing strategy. Trace every
+      part back to the FR numbers it serves.
+
+  - id: tasks
+    name: Break the plan into tasks
+    prompt: |
+      From `{{DOCS_DIR}}/tech-plan.md`, write `{{DOCS_DIR}}/tasks.md`: a table of
+      tasks with ID, title, description, FRs covered, dependencies, and a size
+      estimate (S / M / L). Order tasks so each one can be merged on its own.
+      Every FR in the PRD must be covered by at least one task.
+
+  - id: check
+    run: [test, -s, "{{DOCS_DIR}}/tasks.md"]

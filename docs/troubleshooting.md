@@ -1043,7 +1043,7 @@ one, rerun with `-v`:
 ```
 
 `agentry target drivers` lists the built-in targets. The
-[capability table in the README](https://github.com/OpenTechIL/agentry/blob/main/README.md#supported-agents)
+[capability table](how-it-works.md#supported-agents)
 shows which component types each target installs.
 
 **Component targets that aren't active** (a component's `targets:` names a target the project

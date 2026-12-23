@@ -1,0 +1,79 @@
+# agentry playbook — spec v1.0.0
+# https://github.com/OpenTechIL/agentry/blob/main/docs/spec/playbook/v1.0.0.md
+#
+# Fix a bug the disciplined way: find the root cause, prove it with a failing
+# regression test, apply a minimal fix, and confirm the whole suite is green.
+#
+# Validate:  agentry playbook claude bug-fix-reproduce-first.playbook.yml --dry-run
+
+playbook: 1  # spec v1.0.0
+requires:
+  agentry: ">=0.4,<1"
+  engines: [claude]
+
+meta:
+  name: bug-fix-reproduce-first
+  version: 1.0.0
+  description: Root-cause a bug, reproduce it in a test, then fix it minimally
+  authors: [agentry contributors]
+  license: Apache-2.0
+  homepage: https://github.com/OpenTechIL/agentry/tree/main/examples/playbooks
+  origin:
+    - https://code.claude.com/docs/en/common-workflows
+    - https://addyosmani.com/blog/ai-coding-workflow/
+
+vars:
+  BUG:
+    description: What goes wrong, how to trigger it, and the error message if any
+  TEST_CMD:
+    description: Command that runs the test suite (e.g. "pytest -q", "npm test")
+
+defaults:
+  timeout: 20m
+
+steps:
+  - id: workdir
+    run: [mkdir, -p, .playbook]
+
+  - id: investigate
+    name: Find the root cause (no changes)
+    prompt: |
+      Bug report: {{BUG}}
+
+      Investigate the code to find the root cause. Do not change any source file.
+      Write `.playbook/root-cause.md` with: the code path that fails (file:line),
+      why it fails, the smallest input that triggers it, and the fix you propose.
+      If there are several candidate causes, rank them by likelihood.
+
+  - id: reproduce
+    name: Write a failing regression test
+    prompt: |
+      Using `.playbook/root-cause.md`, add a regression test that reproduces the bug:
+      it must fail now and pass once the bug is fixed. Put it next to the existing
+      tests for that code. Do not fix the bug yet.
+
+  - id: confirm-repro
+    name: The regression test must fail
+    run: |
+      if {{TEST_CMD}} > .playbook/repro.txt 2>&1; then
+        echo "No test fails, so the bug is not reproduced yet." >&2
+        exit 1
+      fi
+
+  - id: fix
+    name: Apply the minimal fix
+    prompt: |
+      Fix the bug described in `.playbook/root-cause.md`. `.playbook/repro.txt` shows
+      the failing test. Make the smallest change that fixes the root cause (not the
+      symptom). Do not weaken or delete the regression test.
+
+  - id: test
+    name: The whole suite must pass
+    run: "{{TEST_CMD}}"
+
+  - id: summary
+    name: Write the fix summary
+    prompt: |
+      Append a "Fix" section to `.playbook/root-cause.md`: what you changed, why it
+      fixes the root cause, and which test now guards against regressions. This text
+      is meant for the pull request description.

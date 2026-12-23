@@ -486,6 +486,16 @@ class TransformConfig(BaseModel):
     command: list[str] = Field(default_factory=list)
 
 
+class EngineProfile(BaseModel):
+    """``engine_profiles[<engine>]`` — how ``agentry playbook`` runs an agent CLI headless.
+
+    ``command`` is an argv list; the prompt is written to its **stdin**. Overrides the
+    built-in entry of the same name (see ``agentry.playbook.engines.BUILTIN_ENGINES``).
+    """
+
+    command: list[str] = Field(default_factory=list)
+
+
 class HashingConfig(BaseModel):
     """How local sources are content-hashed for the lockfile.
 
@@ -513,6 +523,8 @@ class Config(BaseModel):
     target_profiles: dict[str, ProfileRules] = Field(default_factory=dict)
     # AI-agent transform provider (opt-in): how ``agentry emit ... --agent`` invokes your agent CLI.
     transform: TransformConfig | None = None
+    # How `agentry playbook` invokes each engine's CLI for prompt steps (data-driven).
+    engine_profiles: dict[str, EngineProfile] = Field(default_factory=dict)
     # OS-independent content hashing for local sources (line-ending normalization).
     hashing: HashingConfig = Field(default_factory=HashingConfig)
 
@@ -679,11 +691,27 @@ class RepositoryEntry(BaseModel):
     target_profiles: dict[str, ProfileRules] = Field(default_factory=dict)
 
 
+class PlaybookCatalogEntry(BaseModel):
+    """One entry under ``playbooks`` — a published example playbook.
+
+    Listing only: the visual playbook builder searches these and loads ``url``; the CLI
+    does not fetch or run playbooks from a catalog (reserved in playbook spec v1.0.0 §12).
+    """
+
+    summary: str | None = None
+    url: str  # where the playbook YAML is served (raw bytes, CORS-readable for the builder)
+    spec: str | None = None  # playbook spec version the file was written against
+    engines: list[str] = Field(default_factory=list)
+    tags: list[str] = Field(default_factory=list)
+
+
 class RepositoryIndex(BaseModel):
     """A repository catalog — the JSON contract a catalog file or hosted server serves."""
 
     version: int = 1
     repositories: dict[str, RepositoryEntry] = Field(default_factory=dict)
+    # Example playbooks, keyed by name. Older agentry versions ignore the key.
+    playbooks: dict[str, PlaybookCatalogEntry] = Field(default_factory=dict)
     # Shareable *driver overlays*, keyed by target name: how some agent installs each
     # component type. Installing one (``agentry target add <name>``) merges it into the
     # project's ``target_profiles``, making an otherwise-undefined target resolvable —

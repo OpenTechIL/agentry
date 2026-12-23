@@ -1,0 +1,66 @@
+# agentry playbook — spec v1.0.0
+# https://github.com/OpenTechIL/agentry/blob/main/docs/spec/playbook/v1.0.0.md
+#
+# Turn the commits since the last release into a Keep a Changelog entry and
+# user-facing release notes.
+#
+# Validate:  agentry playbook claude release-notes-changelog.playbook.yml --dry-run
+# Run:       ... --var SINCE_REF=v1.3.0 --var VERSION=1.4.0
+
+playbook: 1  # spec v1.0.0
+requires:
+  agentry: ">=0.4,<1"
+  engines: [claude]
+
+meta:
+  name: release-notes-changelog
+  version: 1.0.0
+  description: Changelog entry and release notes from the git history
+  authors: [agentry contributors]
+  license: Apache-2.0
+  homepage: https://github.com/OpenTechIL/agentry/tree/main/examples/playbooks
+  origin:
+    - https://keepachangelog.com/en/1.1.0/
+    - https://code.claude.com/docs/en/common-workflows
+
+vars:
+  SINCE_REF:
+    description: Tag or commit of the previous release
+  VERSION:
+    description: The version being released (e.g. 1.4.0)
+    pattern: "^[0-9]+\\.[0-9]+\\.[0-9]+([-+][0-9A-Za-z.-]+)?$"
+
+defaults:
+  timeout: 15m
+
+steps:
+  - id: workdir
+    run: [mkdir, -p, .playbook]
+
+  - id: commits
+    name: Collect the commits
+    run: "git log --no-merges --pretty=format:'%h %s%n%b' {{SINCE_REF}}..HEAD > .playbook/commits.txt"
+
+  - id: diffstat
+    run: "git diff --stat {{SINCE_REF}}..HEAD > .playbook/diffstat.txt"
+
+  - id: changelog
+    name: Update CHANGELOG.md
+    prompt: |
+      Read `.playbook/commits.txt` and `.playbook/diffstat.txt`. Add a section for
+      version {{VERSION}} dated {{DATE}} to the top of `CHANGELOG.md` (create the file
+      in Keep a Changelog format if missing). Group entries under Added, Changed,
+      Deprecated, Removed, Fixed and Security. Write for users, not for the team:
+      merge related commits, drop pure chores, and call out breaking changes first.
+      If there is an "Unreleased" section, move its entries into the new version.
+
+  - id: check-changelog
+    run: [grep, -q, "{{VERSION}}", CHANGELOG.md]
+
+  - id: release-notes
+    name: Write the release notes
+    prompt: |
+      Write `.playbook/release-notes-{{VERSION}}.md` for the GitHub release of
+      {{VERSION}}: a two-sentence highlight, the notable changes with short
+      examples, an "Upgrading" section if anything breaks, and thanks to
+      contributors named in the commits.

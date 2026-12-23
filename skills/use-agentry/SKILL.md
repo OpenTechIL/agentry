@@ -318,6 +318,12 @@ percent-encode each value yourself (in PowerShell: `[uri]::EscapeDataString($val
 Show the user the filled-in text, then give them the link to open. Don't open it or submit it
 for them.
 
+## Playbooks
+
+If the user wants a setup or bootstrap script ("script the project setup", "create a
+playbook"), that is an agentry playbook, not a skill install. Use the `create-playbook-agentry`
+skill if it is installed; otherwise offer to install it with `agentry add create-playbook-agentry`.
+
 ## Guardrails
 
 - Never guess a component name — use `agentry list` to read the real names a source provides.

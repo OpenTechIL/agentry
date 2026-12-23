@@ -26,6 +26,7 @@ see [Troubleshooting](troubleshooting.md#recovering-a-broken-agentry-store).
 | `repositories` | list of [Registry](#repositories) | — | Catalogs that `add` and `search` resolve bare names against. |
 | `target_profiles` | map | — | Per-tool install rules. Defines new targets, or overrides a built-in driver. See [target_profiles](#target_profiles). |
 | `transform` | [TransformConfig](#transform) | `null` | How to invoke your agent CLI for content transforms and `emit --agent`. |
+| `engine_profiles` | map of [EngineProfile](#engine_profiles) | `{}` | How `agentry playbook` invokes each engine for prompt steps. |
 | `hashing` | [HashingConfig](#hashing) | `{normalize_line_endings: true}` | How local-source content is hashed. |
 
 Built-in `targets` values: `claude`, `opencode`, `cursor`, `codex`, `gemini`, `windsurf`,
@@ -288,6 +289,21 @@ target_profiles:
 | `command` | argv list | Your agent CLI. Receives the prompt on stdin and must print only the rewritten content. Used by `agentry emit agents-md --agent` and by `transform.provider: agent`. |
 
 Gated by `--allow-transform`, with a diff preview and confirmation (`--yes` for CI).
+
+## `engine_profiles`
+
+How [`agentry playbook`](playbooks.md#the-engine) runs an agent CLI for prompt steps. The
+key is the engine name (a target name). An entry replaces the built-in one of the same name.
+
+| Field | Type | Notes |
+|---|---|---|
+| `command` | argv list | The CLI and its arguments. The prompt is written to its stdin. Built-in: `claude` → `[claude, -p, --permission-mode, acceptEdits]`. |
+
+```yaml
+engine_profiles:
+  codex:
+    command: [codex, exec, "-"]
+```
 
 ## `hashing`
 

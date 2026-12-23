@@ -135,6 +135,21 @@
         }
       ]
     },
+    "create-playbook-agentry": {
+      "summary": "Writes, validates and dry-runs agentry playbooks (bootstrap scripts of shell, agentry and agent-prompt steps) to playbook spec v1.0.0.",
+      "source": {
+        "type": "git",
+        "url": "https://github.com/OpenTechIL/agentry",
+        "ref": "main"
+      },
+      "expose": [
+        {
+          "type": "skill",
+          "name": "create-playbook-agentry",
+          "path": "skills/create-playbook-agentry"
+        }
+      ]
+    },
     "claude-skills": {
       "summary": "Fullstack dev skill pack — 66 language, framework and infra expert skills (Python, TypeScript, Go, React, Kubernetes, …) plus workflow commands.",
       "source": {
@@ -142,6 +157,254 @@
         "url": "https://github.com/jeffallan/claude-skills",
         "ref": "main"
       }
+    }
+  },
+  "playbooks": {
+    "explore-plan-code-commit": {
+      "summary": "Explore, plan, implement, test and commit one change",
+      "url": "https://raw.githubusercontent.com/OpenTechIL/agentry/refs/heads/main/examples/playbooks/explore-plan-code-commit.playbook.yml",
+      "spec": "1.0.0",
+      "engines": [
+        "claude"
+      ],
+      "tags": [
+        "workflow",
+        "planning",
+        "implementation",
+        "git"
+      ]
+    },
+    "tdd-red-green-refactor": {
+      "summary": "Red, green, refactor; tests are committed before the code",
+      "url": "https://raw.githubusercontent.com/OpenTechIL/agentry/refs/heads/main/examples/playbooks/tdd-red-green-refactor.playbook.yml",
+      "spec": "1.0.0",
+      "engines": [
+        "claude"
+      ],
+      "tags": [
+        "testing",
+        "tdd",
+        "implementation"
+      ]
+    },
+    "bug-fix-reproduce-first": {
+      "summary": "Root-cause a bug, reproduce it in a test, then fix it minimally",
+      "url": "https://raw.githubusercontent.com/OpenTechIL/agentry/refs/heads/main/examples/playbooks/bug-fix-reproduce-first.playbook.yml",
+      "spec": "1.0.0",
+      "engines": [
+        "claude"
+      ],
+      "tags": [
+        "debugging",
+        "testing"
+      ]
+    },
+    "code-review-critic": {
+      "summary": "Review the branch diff, then verify each finding with a critic pass",
+      "url": "https://raw.githubusercontent.com/OpenTechIL/agentry/refs/heads/main/examples/playbooks/code-review-critic.playbook.yml",
+      "spec": "1.0.0",
+      "engines": [
+        "claude"
+      ],
+      "tags": [
+        "review",
+        "quality"
+      ]
+    },
+    "spec-driven-feature": {
+      "summary": "Requirements, design and tasks first, then implement from the tasks",
+      "url": "https://raw.githubusercontent.com/OpenTechIL/agentry/refs/heads/main/examples/playbooks/spec-driven-feature.playbook.yml",
+      "spec": "1.0.0",
+      "engines": [
+        "claude"
+      ],
+      "tags": [
+        "planning",
+        "spec",
+        "implementation"
+      ]
+    },
+    "prd-to-tasks": {
+      "summary": "Product idea to PRD, critique, technical plan and task breakdown",
+      "url": "https://raw.githubusercontent.com/OpenTechIL/agentry/refs/heads/main/examples/playbooks/prd-to-tasks.playbook.yml",
+      "spec": "1.0.0",
+      "engines": [
+        "claude"
+      ],
+      "tags": [
+        "planning",
+        "product",
+        "docs"
+      ]
+    },
+    "safe-refactor": {
+      "summary": "Characterization tests first, then a behavior-preserving refactor",
+      "url": "https://raw.githubusercontent.com/OpenTechIL/agentry/refs/heads/main/examples/playbooks/safe-refactor.playbook.yml",
+      "spec": "1.0.0",
+      "engines": [
+        "claude"
+      ],
+      "tags": [
+        "refactoring",
+        "testing"
+      ]
+    },
+    "test-coverage-boost": {
+      "summary": "Find untested code paths and add meaningful tests for them",
+      "url": "https://raw.githubusercontent.com/OpenTechIL/agentry/refs/heads/main/examples/playbooks/test-coverage-boost.playbook.yml",
+      "spec": "1.0.0",
+      "engines": [
+        "claude"
+      ],
+      "tags": [
+        "testing",
+        "coverage"
+      ]
+    },
+    "readme-and-docs": {
+      "summary": "Generate an accurate README and CONTRIBUTING guide from the codebase",
+      "url": "https://raw.githubusercontent.com/OpenTechIL/agentry/refs/heads/main/examples/playbooks/readme-and-docs.playbook.yml",
+      "spec": "1.0.0",
+      "engines": [
+        "claude"
+      ],
+      "tags": [
+        "docs"
+      ]
+    },
+    "api-docs-openapi": {
+      "summary": "Generate an OpenAPI spec and an API reference from the route code",
+      "url": "https://raw.githubusercontent.com/OpenTechIL/agentry/refs/heads/main/examples/playbooks/api-docs-openapi.playbook.yml",
+      "spec": "1.0.0",
+      "engines": [
+        "claude"
+      ],
+      "tags": [
+        "docs",
+        "api"
+      ]
+    },
+    "security-audit": {
+      "summary": "Dependency audit plus OWASP-style code review, verified by a critic",
+      "url": "https://raw.githubusercontent.com/OpenTechIL/agentry/refs/heads/main/examples/playbooks/security-audit.playbook.yml",
+      "spec": "1.0.0",
+      "engines": [
+        "claude"
+      ],
+      "tags": [
+        "security",
+        "review"
+      ]
+    },
+    "dependency-upgrade": {
+      "summary": "Plan and apply dependency upgrades, then fix breakage until green",
+      "url": "https://raw.githubusercontent.com/OpenTechIL/agentry/refs/heads/main/examples/playbooks/dependency-upgrade.playbook.yml",
+      "spec": "1.0.0",
+      "engines": [
+        "claude"
+      ],
+      "tags": [
+        "maintenance",
+        "dependencies"
+      ]
+    },
+    "performance-investigation": {
+      "summary": "Benchmark, analyze hot spots, optimize, verify and re-measure",
+      "url": "https://raw.githubusercontent.com/OpenTechIL/agentry/refs/heads/main/examples/playbooks/performance-investigation.playbook.yml",
+      "spec": "1.0.0",
+      "engines": [
+        "claude"
+      ],
+      "tags": [
+        "performance",
+        "debugging"
+      ]
+    },
+    "codebase-onboarding": {
+      "summary": "Architecture overview, AGENTS.md and onboarding guide, with agentry set up",
+      "url": "https://raw.githubusercontent.com/OpenTechIL/agentry/refs/heads/main/examples/playbooks/codebase-onboarding.playbook.yml",
+      "spec": "1.0.0",
+      "engines": [
+        "claude"
+      ],
+      "tags": [
+        "docs",
+        "onboarding",
+        "agentry"
+      ]
+    },
+    "incremental-migration": {
+      "summary": "Plan a migration and move one tested batch at a time",
+      "url": "https://raw.githubusercontent.com/OpenTechIL/agentry/refs/heads/main/examples/playbooks/incremental-migration.playbook.yml",
+      "spec": "1.0.0",
+      "engines": [
+        "claude"
+      ],
+      "tags": [
+        "migration",
+        "refactoring"
+      ]
+    },
+    "release-notes-changelog": {
+      "summary": "Changelog entry and release notes from the git history",
+      "url": "https://raw.githubusercontent.com/OpenTechIL/agentry/refs/heads/main/examples/playbooks/release-notes-changelog.playbook.yml",
+      "spec": "1.0.0",
+      "engines": [
+        "claude"
+      ],
+      "tags": [
+        "release",
+        "docs",
+        "git"
+      ]
+    },
+    "ci-pipeline-setup": {
+      "summary": "GitHub Actions workflow for lint, test and build, matched to the stack",
+      "url": "https://raw.githubusercontent.com/OpenTechIL/agentry/refs/heads/main/examples/playbooks/ci-pipeline-setup.playbook.yml",
+      "spec": "1.0.0",
+      "engines": [
+        "claude"
+      ],
+      "tags": [
+        "devops",
+        "ci"
+      ]
+    },
+    "architecture-decision-record": {
+      "summary": "Research, draft and challenge an ADR for a technical decision",
+      "url": "https://raw.githubusercontent.com/OpenTechIL/agentry/refs/heads/main/examples/playbooks/architecture-decision-record.playbook.yml",
+      "spec": "1.0.0",
+      "engines": [
+        "claude"
+      ],
+      "tags": [
+        "architecture",
+        "docs"
+      ]
+    },
+    "incident-postmortem": {
+      "summary": "Blameless postmortem with timeline, root cause and action items",
+      "url": "https://raw.githubusercontent.com/OpenTechIL/agentry/refs/heads/main/examples/playbooks/incident-postmortem.playbook.yml",
+      "spec": "1.0.0",
+      "engines": [
+        "claude"
+      ],
+      "tags": [
+        "operations",
+        "docs"
+      ]
+    },
+    "lint-and-type-cleanup": {
+      "summary": "Fix all lint and type-check errors at the cause, then require both green",
+      "url": "https://raw.githubusercontent.com/OpenTechIL/agentry/refs/heads/main/examples/playbooks/lint-and-type-cleanup.playbook.yml",
+      "spec": "1.0.0",
+      "engines": [
+        "claude"
+      ],
+      "tags": [
+        "quality",
+        "maintenance"
+      ]
     }
   }
 }

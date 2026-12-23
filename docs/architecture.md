@@ -288,10 +288,37 @@ or via an overlay/hand-written `target_profiles`) only makes it *resolvable* —
 <name>` (or `agentry init -t <name>` on an existing project) is the separate step that actually
 activates it for the current project, by adding it to `targets:` and syncing.
 
+**Example playbooks in a catalog (`playbooks`).** A catalog may also list example playbooks:
+`"playbooks": {"<name>": {"summary", "url", "spec", "engines": [], "tags": []}}`
+(`models.PlaybookCatalogEntry`). `url` serves the raw YAML. Only the visual playbook builder
+reads this section: it searches it and fetches `url` in the browser. The CLI does not fetch or
+run catalog playbooks yet (spec v1.0.0 §12), and older agentry versions ignore the key.
+agentry's own entries point at `examples/playbooks/` on `main`, and
+`tests/test_example_playbooks.py` keeps the files and the catalog in step.
+
 **Authoring a catalog (`agentry catalog add-repo`).** Add an entry from a git/GitHub URL — a browser
 `…/tree/<ref>/<subdir>` URL infers the `ref` and `subdir`; the name defaults to the repo
 basename. `--discover` clones the repo and pre-fills `expose` from the components it finds. The
 default catalog file is `registry/repositories.json` (override with `--file`).
+
+**Playbooks (`agentry playbook`, `playbook/`).** A playbook is an ordered list of steps, each
+a shell command (`run`), an in-process agentry subcommand (`agentry`), or a prompt piped on stdin
+to an *engine*: an agent CLI named like a target, invoked per the data-driven
+`engine_profiles` table (built-in `claude`; `.agentry.yml` overrides or adds). It is not a component:
+nothing is installed or recorded for it. `runner.prepare` does every check that can fail before
+any step runs: the schema (`extra="forbid"`), the format and `requires.agentry` version, every
+`{{VAR}}` reference, every var value (`--var` > `--vars-file` > `AGENTRY_VAR_*` > default > ask, and
+an error with no terminal), and the engine (an explicit name, else the only active target, else an
+error) plus its presence on PATH. The full plan is then shown and confirmed (`--yes`; no terminal
+means decline). `runner.run` stops at the first non-zero exit. **Exit code 0 is the only success
+signal**, for prompt steps too. String `run:` uses `sh -e -c` on POSIX and a generated `.bat`
+(`bat_script`, an errorlevel check after each top-level line) through `cmd.exe` on Windows.
+Playbooks keep `sync`'s guarantees because they only call existing agentry commands. Not idempotent:
+prompts are not deterministic. Design and later phases (URLs, catalogs, resume): `docs/playbooks.md`.
+The file format is a **versioned, frozen spec** (`docs/spec/playbook/vX.Y.Z.md`, current
+`schema.SPEC_VERSION`); a format change adds a new version file rather than editing one, and
+`tests/test_playbook_spec.py` checks that the current file documents every key the models accept.
+The `create-playbook-agentry` skill (`skills/`) writes playbooks against that version.
 
 **Dependencies (`requires`).** A descriptor entry may declare components it needs. Each
 `requires` item points at another component by `type` + `name`, living in one of three
@@ -932,6 +959,11 @@ installers/
 reconcile.py    sync engine + status (drift report); plan_for_status() = one read-only resolve +
                 plan that doctor shares with status(planned=...)
 gitignore.py    ensure .agentry/ is ignored
+playbook/       `agentry playbook`: run ordered steps (shell / agentry / engine prompt)
+  schema.py     playbook file format (pydantic, extra=forbid) + load + sha256
+  template.py   {{VAR}} reference check, resolution order, substitution, masking
+  engines.py    engine choice (explicit / single active target) + engine_profiles table
+  runner.py     prepare (all checks up front) + run (stop at first non-zero exit, timeouts, .bat)
 ```
 
 ## 9. Extension points
@@ -997,7 +1029,7 @@ check the asset against the verified manifest before installing it.
 
 The release build uses a pinned uv version and requires hashes for isolated Python
 build dependencies, including Hatchling's editable-build requirements. The Linux
-and Windows jobs verify the pinned nFPM and Inno Setup downloads before running
+and Windows jobs verify the pinned nFPM and Inno Setup 7.1.1 x64 downloads before running
 either installer. When updating the tools, take hashes from the upstream releases.
 
 ### Dependency vulnerability scans

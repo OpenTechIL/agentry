@@ -1,7 +1,7 @@
 # agentry — Command reference
 
 The full `agentry` command surface. Run `agentry <command> --help` for the canonical, up-to-date flags.
-See [README](https://github.com/OpenTechIL/agentry/blob/main/README.md) for the quickstart and [architecture](architecture.md) for the model
+See the [quickstart](quickstart.md) for a walkthrough and [architecture](architecture.md) for the model
 behind these commands.
 
 ## Project & components
@@ -94,6 +94,12 @@ hand-written `target_profiles` — for the current project.
 | `agentry target list` | Show targets in use (resolved via built-in / profile / unresolved) and which overlays are installable from catalogs |
 | `agentry target add NAME [--catalog C] [--yes]` | Install a shared driver overlay into `target_profiles`, then sync. Shows every destination and asks first; `--yes`/`-y` skips the prompt (CI) |
 | `agentry target use NAME` | Activate a resolvable target (built-in or already-overlaid) for this project: add it to `targets:`, then sync |
+
+## Playbooks
+
+| Command | What it does |
+|---|---|
+| `agentry playbook [ENGINE] FILE [--var NAME=V]... [--vars-file F] [--dry-run] [--yes] [--no-input]` | Run a [playbook](playbooks.md): shell commands, agentry commands and agent prompts, in order, stopping at the first step that exits non-zero. Prints the plan and asks first (`--yes` for CI; without a terminal it refuses unless `--yes`). `ENGINE` may be omitted when the project has exactly one active target. `--dry-run` prints the plan and runs nothing |
 
 ## Interop & portability
 

@@ -9,6 +9,51 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Playbook builder (`docs/playbook-builder/index.html`, on the docs site at `/playbook-builder/`):
+  a single self-contained HTML page that loads a playbook (upload, drag and drop, or paste),
+  shows it as a flow (Start → Inputs → steps → Done, with an inspector for the selected node,
+  insert-on-connector, drag to reorder and keyboard navigation), edits Markdown prompts with a
+  visual mode and RTL/LTR, checks it
+  against the selected spec version, previews the plan, and downloads
+  `<name>.v<version>-<YYMMDD>.yml`. No backend; supports every published spec version.
+- Twenty example playbooks in `examples/playbooks/` for common AI-coding workflows: explore,
+  plan, code and commit; TDD red-green-refactor; reproduce-first bug fix; code review with a
+  critic pass; spec-driven feature; PRD to tasks; safe refactor; coverage boost; README and
+  API docs; security audit; dependency upgrade; performance; onboarding; migration; release
+  notes; CI setup; ADR; postmortem; and lint/type cleanup.
+- Catalogs can list example playbooks in a new `playbooks` section (summary, raw `url`, spec,
+  engines, tags). agentry's catalog lists all twenty examples. The CLI does not read this
+  section yet, and older versions ignore it.
+- The playbook builder's **Playbook catalog** button searches the catalog's playbooks by name,
+  description or tag and opens one. The builder loads the catalog when the page opens. You can also deep-link with `?example=<name>` and choose
+  another catalog with `?catalog=<url>` or a local JSON file.
+- Playbook spec v1.0.0 (`docs/spec/playbook/v1.0.0.md`): the versioned, frozen reference for
+  the `playbook: 1` file format, with an index of versions and the rules for changing it. The
+  playbook plan now shows the spec version (`format  playbook: 1 (spec v1.0.0)`).
+- `create-playbook-agentry` skill (`agentry add create-playbook-agentry`): your agent writes a
+  playbook to the spec, validates it with `agentry playbook --dry-run`, and runs it only when
+  asked. In dry-run mode it never runs a step.
+
+### Changed
+
+- The README is now a short landing page. Its long sections moved to new pages:
+  `docs/install.md`, `docs/quickstart.md`, `docs/how-it-works.md`, `docs/skills.md` (including
+  agentry's own skills, `use-agentry` and `create-playbook-agentry`) and `docs/faq.md`. The docs
+  site nav is grouped into Getting started, Guides, Reference and Help.
+
+## [0.4.0] — 2026-12-18
+
+### Added
+
+- `agentry playbook [ENGINE] FILE` runs a playbook: an ordered list of shell commands, agentry
+  commands and agent prompts (sent headless to Claude Code or any CLI set under
+  `engine_profiles`). Each step must exit 0 for the next to run. Variables (`{{NAME}}`) are
+  checked and resolved before anything runs, the full plan is shown and confirmed (`--yes` for
+  CI), and `--dry-run` runs nothing. String commands run with `sh -e` on macOS/Linux and as
+  `.bat` files on Windows. See `docs/playbooks.md`.
+
 ## [0.3.7] — 2026-12-07
 
 ### Changed

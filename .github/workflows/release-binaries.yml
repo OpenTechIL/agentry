@@ -216,11 +216,11 @@ jobs:
         env:
           VERSION: ${{ steps.ver.outputs.version }}
         run: |
-          $installer = Join-Path $env:RUNNER_TEMP 'innosetup-6.7.4.exe'
-          $innoDir = Join-Path $env:RUNNER_TEMP 'inno-6.7.4'
-          Invoke-WebRequest 'https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe' -OutFile $installer
+          $installer = Join-Path $env:RUNNER_TEMP 'innosetup-7.1.1-x64.exe'
+          $innoDir = Join-Path $env:RUNNER_TEMP 'inno-7.1.1-x64'
+          Invoke-WebRequest 'https://github.com/jrsoftware/issrc/releases/download/is-7_1_1/innosetup-7.1.1-x64.exe' -OutFile $installer
           # SHA-256 published for this asset by JRSoftware's GitHub release.
-          if ((Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash -ne 'a549929319f9120716677c685535ca4671e4b937b5fdc87e2585f32d8eb30e8c') {
+          if ((Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash -ne '8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0') {
             throw 'Inno Setup installer checksum mismatch'
           }
           $setup = Start-Process -FilePath $installer -Wait -PassThru -ArgumentList `
