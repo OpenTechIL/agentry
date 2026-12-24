@@ -1,5 +1,5 @@
-# agentry playbook — spec v1.0.0
-# https://github.com/OpenTechIL/agentry/blob/main/docs/spec/playbook/v1.0.0.md
+# agentry playbook — spec v1.1.0
+# https://github.com/OpenTechIL/agentry/blob/main/docs/spec/playbook/v1.1.0.md
 #
 # A report-only security review: run the stack's dependency audit, review the code
 # against the OWASP Top 10, then have a critic pass confirm each finding.
@@ -8,7 +8,7 @@
 # Validate:  agentry playbook claude security-audit.playbook.yml --dry-run
 # Example:   --var AUDIT_CMD="npm audit"   or   --var AUDIT_CMD="pip-audit"
 
-playbook: 1  # spec v1.0.0
+playbook: 1  # spec v1.1.0
 requires:
   agentry: ">=0.4,<1"
   engines: [claude]

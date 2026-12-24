@@ -78,7 +78,7 @@ def test_load_valid_yaml_with_block_prompt(tmp_path):
     ("data", "needle"),
     [
         (_pb([{"id": "a", "run": "x", "promt": "typo"}]), "unknown key"),
-        (_pb([{"id": "a"}]), "exactly one of run / agentry / prompt"),
+        (_pb([{"id": "a"}]), "exactly one of run / agentry / prompt / include"),
         (_pb([{"id": "a", "run": "x", "prompt": "y"}]), "exactly one"),
         (_pb([{"id": "a", "run": "x"}, {"id": "a", "run": "y"}]), "duplicate step id"),
         (_pb([]), "at least one step"),

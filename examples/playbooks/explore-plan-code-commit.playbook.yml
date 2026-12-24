@@ -1,5 +1,5 @@
-# agentry playbook — spec v1.0.0
-# https://github.com/OpenTechIL/agentry/blob/main/docs/spec/playbook/v1.0.0.md
+# agentry playbook — spec v1.1.0
+# https://github.com/OpenTechIL/agentry/blob/main/docs/spec/playbook/v1.1.0.md
 #
 # The canonical agentic loop: explore the code, write a plan, implement it, test,
 # fix, and commit. Exploration and planning change no code.
@@ -8,7 +8,7 @@
 # Run:       agentry playbook claude explore-plan-code-commit.playbook.yml \
 #              --var TASK="Add pagination to the /users endpoint" --var TEST_CMD="pytest -q"
 
-playbook: 1  # spec v1.0.0
+playbook: 1  # spec v1.1.0
 requires:
   agentry: ">=0.4,<1"
   engines: [claude]

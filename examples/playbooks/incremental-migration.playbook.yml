@@ -1,5 +1,5 @@
-# agentry playbook — spec v1.0.0
-# https://github.com/OpenTechIL/agentry/blob/main/docs/spec/playbook/v1.0.0.md
+# agentry playbook — spec v1.1.0
+# https://github.com/OpenTechIL/agentry/blob/main/docs/spec/playbook/v1.1.0.md
 #
 # Migrate a codebase in safe batches (JavaScript → TypeScript, class components →
 # hooks, one ORM to another…): inventory, plan, migrate the first batch, test, repeat
@@ -7,7 +7,7 @@
 #
 # Validate:  agentry playbook claude incremental-migration.playbook.yml --dry-run
 
-playbook: 1  # spec v1.0.0
+playbook: 1  # spec v1.1.0
 requires:
   agentry: ">=0.4,<1"
   engines: [claude]

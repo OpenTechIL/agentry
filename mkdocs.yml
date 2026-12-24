@@ -59,6 +59,7 @@ nav:
       - Configuration: config-reference.md
       - Playbook spec:
           - Versions: spec/playbook/index.md
+          - v1.1.0: spec/playbook/v1.1.0.md
           - v1.0.0: spec/playbook/v1.0.0.md
   - Help:
       - FAQ: faq.md

@@ -50,7 +50,7 @@ to suggest that repo for the catalog.
 A [playbook](playbooks.md) is a YAML file of steps: shell commands, agentry commands, and
 prompts that agentry sends to an agent running headless. The skill writes playbooks that follow
 the versioned [playbook spec](spec/playbook/index.md) (currently
-[v1.0.0](spec/playbook/v1.0.0.md)).
+[v1.1.0](spec/playbook/v1.1.0.md)).
 
 | You say | The agent |
 |---|---|

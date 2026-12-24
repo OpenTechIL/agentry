@@ -292,7 +292,7 @@ activates it for the current project, by adding it to `targets:` and syncing.
 `"playbooks": {"<name>": {"summary", "url", "spec", "engines": [], "tags": []}}`
 (`models.PlaybookCatalogEntry`). `url` serves the raw YAML. Only the visual playbook builder
 reads this section: it searches it and fetches `url` in the browser. The CLI does not fetch or
-run catalog playbooks yet (spec v1.0.0 §12), and older agentry versions ignore the key.
+run catalog playbooks yet (spec v1.1.0 §12), and older agentry versions ignore the key.
 agentry's own entries point at `examples/playbooks/` on `main`, and
 `tests/test_example_playbooks.py` keeps the files and the catalog in step.
 
@@ -313,8 +313,14 @@ error) plus its presence on PATH. The full plan is then shown and confirmed (`--
 means decline). `runner.run` stops at the first non-zero exit. **Exit code 0 is the only success
 signal**, for prompt steps too. String `run:` uses `sh -e -c` on POSIX and a generated `.bat`
 (`bat_script`, an errorlevel check after each top-level line) through `cmd.exe` on Windows.
+A playbook can be built from others: `meta.extend` (the base's steps, then its own; every other key
+overrides the base's) and `include:` steps (expanded in place, ids prefixed). `compose.load_composed`
+reads every file or http(s) URL and returns one flat playbook, so the runner never sees either key.
+Invariants: nothing is fetched after the plan is confirmed; a playbook from a URL cannot reference a
+local file; loops, over 50 playbooks and `https`→`http` redirects are refused; the plan lists each
+source with its sha256 and prints prompts from URLs in full.
 Playbooks keep `sync`'s guarantees because they only call existing agentry commands. Not idempotent:
-prompts are not deterministic. Design and later phases (URLs, catalogs, resume): `docs/playbooks.md`.
+prompts are not deterministic. Design and later phases (catalogs, resume): `docs/playbooks.md`.
 The file format is a **versioned, frozen spec** (`docs/spec/playbook/vX.Y.Z.md`, current
 `schema.SPEC_VERSION`); a format change adds a new version file rather than editing one, and
 `tests/test_playbook_spec.py` checks that the current file documents every key the models accept.
@@ -961,6 +967,7 @@ reconcile.py    sync engine + status (drift report); plan_for_status() = one rea
 gitignore.py    ensure .agentry/ is ignored
 playbook/       `agentry playbook`: run ordered steps (shell / agentry / engine prompt)
   schema.py     playbook file format (pydantic, extra=forbid) + load + sha256
+  compose.py    meta.extend + include steps: read files/URLs, merge into one flat playbook
   template.py   {{VAR}} reference check, resolution order, substitution, masking
   engines.py    engine choice (explicit / single active target) + engine_profiles table
   runner.py     prepare (all checks up front) + run (stop at first non-zero exit, timeouts, .bat)

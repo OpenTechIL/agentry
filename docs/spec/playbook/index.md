@@ -2,16 +2,17 @@
 
 The versioned definition of the agentry playbook file format.
 
-**Current version: [v1.0.0](v1.0.0.md)** (file format `playbook: 1`, agentry ≥ 0.4.0)
+**Current version: [v1.1.0](v1.1.0.md)** (file format `playbook: 1`, agentry ≥ 0.5.0)
 
 Link to a specific version, not to this page, when you need a stable reference: the skill
 `create-playbook-agentry`, catalogs and other tools cite
-`https://github.com/OpenTechIL/agentry/blob/main/docs/spec/playbook/v1.0.0.md`.
+`https://github.com/OpenTechIL/agentry/blob/main/docs/spec/playbook/v1.1.0.md`.
 
 ## Versions
 
 | Spec | File format | agentry | Date | Changes |
 |---|---|---|---|---|
+| [1.1.0](v1.1.0.md) | `playbook: 1` | ≥ 0.5.0 | 2026-12-24 | `meta.extend` builds on another playbook; `include` steps run the steps of another playbook. Both take a file path or URL. |
 | [1.0.0](v1.0.0.md) | `playbook: 1` | ≥ 0.4.0 | 2026-12-19 | First published spec. Describes the format shipped in agentry 0.4.0. |
 
 ## Versioning
@@ -28,7 +29,7 @@ from a playbook's own `meta.version`.
 ### How to change the spec
 
 1. **Never edit a published version file.** Copy the current one to a new file named after
-   the new version, e.g. `v1.0.0.md` → `v1.1.0.md`, and edit the copy. Typo and broken-link
+   the new version, e.g. `v1.1.0.md` → `v1.2.0.md`, and edit the copy. Typo and broken-link
    fixes are the only edits allowed in an old file.
 2. In the new file, update the header table: version, date, minimum agentry, and set the old
    file's **Status** to `Superseded by vX.Y.Z` (the one edit allowed in an old file besides typos).

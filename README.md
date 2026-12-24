@@ -164,7 +164,7 @@ agentry playbook claude setup.playbook.yml             # show the plan, ask, the
 Each step must exit 0 for the next one to run. Guide: **[docs/playbooks.md](docs/playbooks.md)**.
 Build one visually in the browser with the **[playbook builder](https://opentechil.github.io/agentry/playbook-builder/)**
 (a single offline-capable HTML file: [`docs/playbook-builder/index.html`](docs/playbook-builder/index.html)).
-Format reference: the versioned **[playbook spec](docs/spec/playbook/index.md)** (v1.0.0).
+Format reference: the versioned **[playbook spec](docs/spec/playbook/index.md)** (v1.1.0).
 
 ## Commands
 

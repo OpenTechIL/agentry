@@ -13,7 +13,7 @@ agentry playbook claude setup.yml --var BUNDLE_DIR=kb --yes   # CI: no questions
 ```
 
 The format is defined by the versioned [playbook spec](spec/playbook/index.md) (current:
-[v1.0.0](spec/playbook/v1.0.0.md), file format `playbook: 1`). This page is the guide; the spec
+[v1.1.0](spec/playbook/v1.1.0.md), file format `playbook: 1`). This page is the guide; the spec
 is the reference. The dry-run plan shows which spec version agentry checked the file against.
 
 To build one visually, open the **[playbook builder](playbook-builder/index.html)**: load a YAML file
@@ -102,6 +102,7 @@ Each step has an `id` (unique) and **exactly one** of these:
 | `run: [argv, …]` | A program with arguments, without a shell. It behaves the same on every OS, so prefer it. |
 | `agentry: [args, …]` | An agentry command, run inside the current agentry (same version, no PATH lookup). |
 | `prompt: \|` | Text sent to the engine on **stdin**. |
+| `include: path-or-url` | The steps of another playbook. See [Reusing playbooks](#reusing-playbooks). |
 
 Optional fields: `name`, `cwd` (relative to the project), `env` (a map), `timeout`
 (`90`, `30s`, `15m`, `1h`), `continue_on_error` (default `false`). `defaults:` sets
@@ -117,6 +118,51 @@ macOS/Linux that is `sh -e`. On Windows agentry adds
 blocks, and not after a line that continues with `^`). A plain `.bat` file would keep going.
 
 A timed-out step reports exit code 124.
+
+## Reusing playbooks
+
+Needs agentry 0.5.0 or newer. Both keys take a file path or an `http(s)` URL.
+
+**`meta.extend`** builds on another playbook. Its steps run first and yours are appended.
+Anything else you set (`requires`, `vars`, `defaults`, the rest of `meta`) overrides its value:
+
+```yaml
+playbook: 1
+meta:
+  name: billing-service
+  extend: ../shared/python-service.playbook.yml
+vars:
+  OWNER: {default: billing}      # changes the default, keeps the base's description and pattern
+steps:                           # optional: leave out to only override
+  - id: commit
+    run: [git, add, -A]
+```
+
+A step is never replaced. If both files use the same step id, the playbook doesn't load.
+
+**`include`** runs another playbook's steps at that point:
+
+```yaml
+steps:
+  - id: setup
+    include: setup.playbook.yml                       # its step `init` becomes `setup.init`
+  - id: ci
+    include: https://example.com/playbooks/ci.playbook.yml
+```
+
+The included playbook's variables are added to yours, and yours win when both declare the same
+one. Its `defaults` apply only to its own steps. `cwd`, `env`, `timeout` and
+`continue_on_error` can't be set on an include step.
+
+- A relative path starts from the file that contains it. Neither key can use `{{NAME}}`.
+- Extended and included playbooks can extend and include others. Loops are refused.
+- You can paste a GitHub, GitLab or Bitbucket file page URL. agentry reads the raw file.
+- A playbook from a URL can't load files from your machine, only other URLs.
+
+!!! warning "A URL can change"
+    agentry fetches URLs on every run, a dry run included, and doesn't pin them. The plan shows
+    each one's sha256 and every step it adds. With `--yes` nobody reads that plan, so in CI
+    prefer files in your repository or URLs that contain a commit id.
 
 ## Variables
 
@@ -175,13 +221,14 @@ not on PATH, the run stops before the first step.
 - Without `--yes` agentry asks `Run N step(s)?`. With no terminal (CI) and no `--yes`,
   it refuses and runs nothing.
 - `--dry-run` prints the plan and exits 0. Missing variables show as `<unset: NAME>`.
-- A playbook cannot run another playbook.
+- An `agentry` step cannot start `agentry playbook`. Use `include` to run another playbook.
 - A playbook changes `.agentry.yml` or `.agentry.lock` only through the agentry commands
   its steps run. agentry does not record that a playbook ran.
 
 ## Not yet available
 
-Planned: playbooks from URLs (pinned by sha256), `prompt_file:`, continuing an engine
+Planned: running a playbook straight from a URL (`agentry playbook <url>`), pinning URLs by
+sha256, `prompt_file:`, continuing an engine
 session across prompts, resume after a failure, and running playbooks listed in catalogs
 (`agentry playbook` with no argument, and `search`). Today a catalog's `playbooks` section is
-read only by the playbook builder; the CLI runs local files only.
+read only by the playbook builder; the file you pass to the CLI must be local.

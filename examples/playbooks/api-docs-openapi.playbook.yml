@@ -1,12 +1,12 @@
-# agentry playbook — spec v1.0.0
-# https://github.com/OpenTechIL/agentry/blob/main/docs/spec/playbook/v1.0.0.md
+# agentry playbook — spec v1.1.0
+# https://github.com/OpenTechIL/agentry/blob/main/docs/spec/playbook/v1.1.0.md
 #
 # Derive an OpenAPI 3.1 description from the HTTP routes in the code, then write a
 # human-readable API reference next to it.
 #
 # Validate:  agentry playbook claude api-docs-openapi.playbook.yml --dry-run
 
-playbook: 1  # spec v1.0.0
+playbook: 1  # spec v1.1.0
 requires:
   agentry: ">=0.4,<1"
   engines: [claude]

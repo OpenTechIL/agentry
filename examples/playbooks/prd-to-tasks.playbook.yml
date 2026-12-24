@@ -1,12 +1,12 @@
-# agentry playbook — spec v1.0.0
-# https://github.com/OpenTechIL/agentry/blob/main/docs/spec/playbook/v1.0.0.md
+# agentry playbook — spec v1.1.0
+# https://github.com/OpenTechIL/agentry/blob/main/docs/spec/playbook/v1.1.0.md
 #
 # Turn a product idea into a PRD, have a critic pass find its gaps, then derive a
 # technical plan and a task breakdown ready for a sprint. Writes docs only.
 #
 # Validate:  agentry playbook claude prd-to-tasks.playbook.yml --dry-run
 
-playbook: 1  # spec v1.0.0
+playbook: 1  # spec v1.1.0
 requires:
   agentry: ">=0.4,<1"
   engines: [claude]

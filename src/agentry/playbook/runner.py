@@ -22,8 +22,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .. import __version__
+from .compose import Source, load_composed
 from .engines import check_engine_available, choose_engine, engine_command
-from .schema import Playbook, PlaybookError, Step, load_playbook, parse_duration
+from .schema import Playbook, PlaybookError, Step, parse_duration
 from .template import (
     Asker,
     ResolvedVars,
@@ -116,6 +117,8 @@ class Prepared:
     vars: ResolvedVars
     project_dir: Path
     warnings: list[str] = field(default_factory=list)
+    sources: list[Source] = field(default_factory=list)  # playbooks it extends or includes
+    remote_steps: set[str] = field(default_factory=set)  # ids of steps that came from a URL
 
 
 def prepare(
@@ -132,12 +135,23 @@ def prepare(
     dry_run: bool = False,
     environ: Mapping[str, str] | None = None,
 ) -> Prepared:
-    pb, digest = load_playbook(path)
+    composed = load_composed(path)
+    pb = composed.playbook
     warnings: list[str] = []
     if pb.requires.agentry and not version_satisfies(__version__, pb.requires.agentry):
         raise PlaybookError(
             f"this playbook requires agentry {pb.requires.agentry}; you have {__version__}"
         )
+    for location, requires in composed.included_requires:
+        if requires.agentry and not version_satisfies(__version__, requires.agentry):
+            raise PlaybookError(
+                f"{location} requires agentry {requires.agentry}; you have {__version__}"
+            )
+    warnings += [
+        f"{s.location} was fetched over plain http; anyone on the network could change it"
+        for s in composed.sources
+        if s.location.lower().startswith("http:")
+    ]
     check_references(pb)
     chosen = choose_engine(engine, active_targets)
     if pb.requires.engines and chosen not in pb.requires.engines:
@@ -145,6 +159,11 @@ def prepare(
             f"engine '{chosen}' is not one this playbook was tested with "
             f"({', '.join(pb.requires.engines)})"
         )
+    warnings += [
+        f"engine '{chosen}' is not one {location} was tested with ({', '.join(req.engines)})"
+        for location, req in composed.included_requires
+        if req.engines and chosen not in req.engines
+    ]
     command: list[str] | None = None
     if any(s.kind == "prompt" for s in pb.steps):
         command = engine_command(chosen, engine_profiles)
@@ -160,7 +179,18 @@ def prepare(
         warn=warn,
         allow_unset=dry_run,
     )
-    return Prepared(path, digest, pb, chosen, command, resolved, project_dir, warnings)
+    return Prepared(
+        path,
+        composed.digest,
+        pb,
+        chosen,
+        command,
+        resolved,
+        project_dir,
+        warnings,
+        composed.sources,
+        composed.remote_steps,
+    )
 
 
 @dataclass

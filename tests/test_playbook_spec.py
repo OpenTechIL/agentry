@@ -134,7 +134,7 @@ def test_builder_lists_every_spec_version():
 
 
 def test_builder_current_spec_matches_the_models():
-    from agentry.playbook.schema import STEP_ID, VAR_NAME
+    from agentry.playbook.schema import STEP_ID, STEP_KINDS, VAR_NAME
 
     entry = _builder_registry()["versions"][SPEC_VERSION]
     keys = entry["keys"]
@@ -151,7 +151,7 @@ def test_builder_current_spec_matches_the_models():
     assert set(entry["builtins"]) == set(BUILTIN_VARS)
     assert entry["varName"] == VAR_NAME.pattern
     assert entry["stepId"] == STEP_ID.pattern
-    assert entry["stepKinds"] == ["run", "agentry", "prompt"]
+    assert entry["stepKinds"] == list(STEP_KINDS)
 
 
 def test_builder_is_self_contained():

@@ -2377,6 +2377,7 @@ def _print_playbook_header(prep: Prepared) -> None:
         ("sha256", prep.digest),
         ("format", f"playbook: {pb.playbook} (spec v{SPEC_VERSION})"),
     ]
+    rows += [(s.via, f"{s.location} (sha256 {s.digest})") for s in prep.sources]
     legal = " · ".join(x for x in (meta.license, meta.copyright) if x)
     if legal:
         rows.append(("license", legal))
@@ -2402,8 +2403,11 @@ def _print_playbook_header(prep: Prepared) -> None:
             )
 
 
-def _plan_step_body(rs: RenderedStep) -> list[str]:
-    """The plan lines under one step: its command or prompt (already var-filled, masked)."""
+def _plan_step_body(rs: RenderedStep, *, full: bool = False) -> list[str]:
+    """The plan lines under one step: its command or prompt (already var-filled, masked).
+
+    A long prompt is cut unless ``full``: a step from a URL has no local file to look it up in.
+    """
     if rs.agentry is not None:
         return [f"$ {prog()} {_argv(rs.agentry)}"]
     if isinstance(rs.run, list):
@@ -2411,8 +2415,8 @@ def _plan_step_body(rs: RenderedStep) -> list[str]:
     if rs.run is not None:
         return [f"$ {line}" for line in rs.run.splitlines()]
     lines = (rs.prompt or "").strip("\n").splitlines()
-    body = [f"│ {line}" for line in lines[:_PLAN_PROMPT_LINES]]
-    if len(lines) > _PLAN_PROMPT_LINES:
+    body = [f"│ {line}" for line in (lines if full else lines[:_PLAN_PROMPT_LINES])]
+    if len(lines) > len(body):
         body.append(f"│ … {len(lines) - _PLAN_PROMPT_LINES} more line(s) — see the file")
     return body
 
@@ -2434,7 +2438,7 @@ def _print_playbook_plan(prep: Prepared) -> None:
             flags.append("continue_on_error")
         extra = f" [dim]({_e(', '.join(flags))})[/dim]" if flags else ""
         console.print(f"  [cyan]{i}.[/cyan] {_e(step.label)} [dim]\\[{step.kind}][/dim]{extra}")
-        for line in _plan_step_body(rs):
+        for line in _plan_step_body(rs, full=step.id in prep.remote_steps):
             console.print(f"     [dim]{_e(line[:2])}[/dim]{_e(line[2:])}")
         for key, value in rs.env.items():
             console.print(f"     [dim]env {_e(key)}={_e(value)}[/dim]")
