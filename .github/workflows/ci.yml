@@ -4,17 +4,32 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: "23 5 * * *"
 
 # Cancel superseded runs on the same ref to save CI minutes.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
+  dependency-scan:
+    name: Scan locked dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/dependency-scan
+
   lint:
+    if: github.event_name != 'schedule'
     name: Lint & format
     runs-on: ubuntu-latest
     steps:
@@ -39,6 +54,7 @@ jobs:
         run: uv run --locked --extra dev mypy
 
   test:
+    if: github.event_name != 'schedule'
     name: Test (py${{ matrix.python-version }})
     runs-on: ubuntu-latest
     strategy:
@@ -71,7 +87,7 @@ jobs:
   # human PR still run it. timeout-minutes caps a hung run well under the 6h default.
   test-macos:
     name: Test (macos-latest)
-    if: github.event_name == 'push' || github.actor != 'dependabot[bot]'
+    if: github.event_name != 'schedule' && (github.event_name == 'push' || github.actor != 'dependabot[bot]')
     runs-on: macos-latest
     timeout-minutes: 20
     steps:
@@ -85,6 +101,7 @@ jobs:
         run: uv run --locked --extra dev pytest -q
 
   test-windows:
+    if: github.event_name != 'schedule'
     name: Test (windows-latest)
     runs-on: windows-latest
     timeout-minutes: 20

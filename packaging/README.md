@@ -96,15 +96,32 @@ folder into `libexec`, and links `bin/agentry` (and the aliases) to it. **`versi
 structure stays reviewable, and they're filled per release from `SHA256SUMS.txt` (the lines are
 `<sha256>  agentry-<version>-<target>.tar.gz`).
 
-This is **automated**: the `homebrew` job in `release-binaries.yml` runs on every `v*` tag,
-renders the formula with `scripts/render_homebrew.py <version> SHA256SUMS.txt homebrew/agentry.rb`
-(the render keys each sha off the `agentry-<version>-<target>.tar.gz` asset named in the url line above it),
-and pushes the result to `Formula/agentry.rb` in the tap repo. Two one-time prerequisites:
+After a GitHub release is published, the `homebrew` job renders the formula from
+`SHA256SUMS.txt` and pushes it to `Formula/agentry.rb` in the tap. Create
+`OpenTechIL/homebrew-tap` and configure the environment secret described below to enable
+tap publishing. Without the secret, the job logs a skip.
 
-1. Create the tap repo **`OpenTechIL/homebrew-tap`** (formulas live in `Formula/`).
-2. Add a repo secret **`HOMEBREW_TAP_TOKEN`** to `OpenTechIL/agentry` — a fine-grained PAT (or
-   deploy key) with `contents: write` on `homebrew-tap`. The default `GITHUB_TOKEN` can't push
-   to a different repo. Until the secret exists the job logs a skip and the release still succeeds.
+## Release repository setup
+
+Configure these protections in GitHub before pushing release tags. GitHub can create a
+referenced environment without protection rules if it does not already exist.
+
+- Protect `main` with a branch ruleset. Require reviewed pull requests and the CI checks,
+  and block force pushes and deletion. Require review from maintainers responsible for
+  workflows and release tooling when those files change.
+- Apply a tag ruleset to `v*`. Restrict creation to designated release maintainers or
+  automation. Block updates and deletions with a separate rule that grants those tag
+  creators no bypass. Create tags only at reviewed commits that passed push CI on `main`.
+- Pre-create the `release` and `homebrew-release` environments. In each, allow only tags
+  matching `v*`, require a release reviewer, prevent self-review, and disable administrator
+  bypass. Review the tag, commit, and successful CI run before approving each deployment.
+- Put `HOMEBREW_TAP_TOKEN` in the `homebrew-release` environment only. Use a fine-grained
+  token with `contents: write` scoped to `OpenTechIL/homebrew-tap`. Remove any repository-level
+  copy after migrating it.
+
+[GitHub rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets)
+and [deployment protections](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments)
+describe the corresponding settings.
 
 ## Scoop — `scoop/agentry.json`
 
@@ -133,12 +150,17 @@ Codespaces/devcontainers. Reference it once published:
 Every release asset is signed with [cosign](https://docs.sigstore.dev/) **keyless** in
 `release-binaries.yml`, using the workflow's GitHub OIDC identity — no certificates, private
 keys, or CI secrets. Each asset gets a self-contained `<asset>.cosign.bundle` (signature +
-Fulcio certificate + Rekor transparency-log entry) attached to the release. Verify a download:
+Fulcio certificate + Rekor transparency-log entry) attached to the release. The shell and
+PowerShell installers and the Homebrew publishing job verify the signed checksum manifest
+before using it. The certificate must identify this workflow at the selected release tag
+and come from GitHub Actions' OIDC issuer. Releases without a valid manifest bundle cannot
+be installed by these scripts. To verify an asset manually, substitute its exact tag for
+`v<version>`:
 
 ```sh
 cosign verify-blob \
   --bundle agentry-<version>-linux-x86_64.cosign.bundle \
-  --certificate-identity-regexp '^https://github.com/OpenTechIL/agentry/\.github/workflows/release-binaries\.yml@.*' \
+  --certificate-identity 'https://github.com/OpenTechIL/agentry/.github/workflows/release-binaries.yml@refs/tags/v<version>' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
   agentry-<version>-linux-x86_64
 ```

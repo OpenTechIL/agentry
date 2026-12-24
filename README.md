@@ -80,6 +80,9 @@ agentry is not an agent or a runtime: it installs files, then gets out of the wa
 
 ## Install
 
+The script installers require [Cosign](https://docs.sigstore.dev/cosign/system_config/installation/)
+on your PATH to verify the signed release checksums.
+
 ```bash
 # macOS / Linux
 curl -fsSL https://raw.githubusercontent.com/OpenTechIL/agentry/main/install.sh | sh

@@ -51,6 +51,12 @@ else
   tag="v${version#v}"
 fi
 
+case "$tag" in
+  *[!v0123456789.]*) err "invalid release tag" ;;
+esac
+printf '%s\n' "$tag" | LC_ALL=C grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' || err "invalid release tag"
+command -v cosign >/dev/null 2>&1 || err "install Cosign and put it on PATH to verify releases"
+
 version_no_v="${tag#v}"
 base="https://github.com/$REPO/releases/download/$tag"
 
@@ -59,11 +65,14 @@ trap 'rm -rf "$tmp"' EXIT
 
 curl -fsSL "$base/SHA256SUMS.txt" -o "$tmp/SHA256SUMS.txt" || err "checksum download failed"
 
-# Prefer the one-folder archive (0.3.5 and later). Otherwise use the single-file binary.
-# Release assets were named agy-<version>-<target> before 0.1.4: that name is tried last,
-# so this script can still install releases older than 0.1.4, which only published agy-*
-# assets. (Copies of this script older than 0.1.4 can't install current releases: those
-# no longer publish agy-* assets.)
+curl -fsSL "$base/SHA256SUMS.txt.cosign.bundle" -o "$tmp/SHA256SUMS.txt.cosign.bundle" \
+  || err "checksum signature bundle download failed"
+cosign verify-blob --bundle "$tmp/SHA256SUMS.txt.cosign.bundle" \
+  --certificate-identity "https://github.com/$REPO/.github/workflows/release-binaries.yml@refs/tags/$tag" \
+  --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+  "$tmp/SHA256SUMS.txt" || err "checksum signature verification failed for $tag"
+
+# Prefer the one-folder archive, with a fallback for signed releases with only a binary.
 asset=""
 for candidate in "agentry-${version_no_v}-${target}.tar.gz" "agentry-${version_no_v}-${target}" "agy-${version_no_v}-${target}"; do
   if grep -q "  $candidate\$" "$tmp/SHA256SUMS.txt"; then
