@@ -1,5 +1,5 @@
-# agentry playbook — spec v1.0.0
-# https://github.com/OpenTechIL/agentry/blob/main/docs/spec/playbook/v1.0.0.md
+# agentry playbook — spec v1.1.0
+# https://github.com/OpenTechIL/agentry/blob/main/docs/spec/playbook/v1.1.0.md
 #
 # Measure coverage, have the agent write tests for the riskiest untested code, and
 # measure again. Only test files change.
@@ -7,7 +7,7 @@
 # Validate:  agentry playbook claude test-coverage-boost.playbook.yml --dry-run
 # Example:   --var COVERAGE_CMD="pytest --cov=src --cov-report=term-missing"
 
-playbook: 1  # spec v1.0.0
+playbook: 1  # spec v1.1.0
 requires:
   agentry: ">=0.4,<1"
   engines: [claude]

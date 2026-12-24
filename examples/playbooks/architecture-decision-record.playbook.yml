@@ -1,12 +1,12 @@
-# agentry playbook — spec v1.0.0
-# https://github.com/OpenTechIL/agentry/blob/main/docs/spec/playbook/v1.0.0.md
+# agentry playbook — spec v1.1.0
+# https://github.com/OpenTechIL/agentry/blob/main/docs/spec/playbook/v1.1.0.md
 #
 # Write an Architecture Decision Record: gather the constraints from the code,
 # draft the ADR in MADR format, then have a critic challenge it.
 #
 # Validate:  agentry playbook claude architecture-decision-record.playbook.yml --dry-run
 
-playbook: 1  # spec v1.0.0
+playbook: 1  # spec v1.1.0
 requires:
   agentry: ">=0.4,<1"
   engines: [claude]

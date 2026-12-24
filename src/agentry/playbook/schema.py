@@ -22,7 +22,10 @@ SUPPORTED_FORMATS = (1,)
 #: The published spec this code implements: ``docs/spec/playbook/v<SPEC_VERSION>.md``.
 #: Never edit a published spec file; a format change gets a new version file (see the
 #: spec index). ``tests/test_playbook_spec.py`` keeps this, the file and the models in step.
-SPEC_VERSION = "1.0.0"
+SPEC_VERSION = "1.1.0"
+
+#: A step has exactly one of these keys. ``include`` is expanded by ``compose`` on load.
+STEP_KINDS = ("run", "agentry", "prompt", "include")
 
 VAR_NAME = re.compile(r"^[A-Z][A-Z0-9_]*$")
 STEP_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
@@ -49,6 +52,17 @@ def parse_duration(value: str | int | float | None) -> float | None:
     return seconds
 
 
+def _playbook_ref(value: str | None, key: str) -> str | None:
+    """Check an ``extend:`` / ``include:`` value: a path or URL, fixed before vars exist."""
+    if value is None:
+        return None
+    if not value.strip():
+        raise ValueError(f"{key}: give the path or URL of a playbook")
+    if "{{" in value:
+        raise ValueError(f"{key}: variables are not allowed here (it is read before vars are set)")
+    return value.strip()
+
+
 class _Strict(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -67,6 +81,12 @@ class Meta(_Strict):
     copyright: str | None = None
     homepage: str | None = None
     origin: list[str] = Field(default_factory=list)
+    extend: str | None = None  # path or URL of the playbook this one builds on
+
+    @field_validator("extend")
+    @classmethod
+    def _extend(cls, v: str | None) -> str | None:
+        return _playbook_ref(v, "extend")
 
 
 class VarSpec(_Strict):
@@ -112,10 +132,11 @@ class Defaults(_Strict):
 class Step(_Strict):
     id: str
     name: str | None = None
-    # Exactly one of the three kinds.
+    # Exactly one of the four kinds.
     run: str | list[str] | None = None
     agentry: list[str] | None = None
     prompt: str | None = None
+    include: str | None = None  # path or URL; replaced by that playbook's steps on load
     cwd: str | None = None
     env: dict[str, str] = Field(default_factory=dict)
     timeout: str | int | float | None = None
@@ -133,6 +154,11 @@ class Step(_Strict):
     def _duration(cls, v: str | int | float | None) -> str | int | float | None:
         parse_duration(v)
         return v
+
+    @field_validator("include")
+    @classmethod
+    def _include(cls, v: str | None) -> str | None:
+        return _playbook_ref(v, "include")
 
     @field_validator("run", "agentry", mode="before")
     @classmethod
@@ -156,10 +182,17 @@ class Step(_Strict):
 
     @model_validator(mode="after")
     def _one_kind(self) -> Step:
-        kinds = [k for k in ("run", "agentry", "prompt") if getattr(self, k) is not None]
+        kinds = [k for k in STEP_KINDS if getattr(self, k) is not None]
         if len(kinds) != 1:
             got = ", ".join(kinds) if kinds else "none"
-            raise ValueError(f"a step needs exactly one of run / agentry / prompt (got: {got})")
+            raise ValueError(f"a step needs exactly one of {' / '.join(STEP_KINDS)} (got: {got})")
+        if self.include is not None:
+            extra = [k for k in ("cwd", "env", "timeout", "continue_on_error") if getattr(self, k)]
+            if extra:
+                raise ValueError(
+                    f"include: {', '.join(extra)} cannot be set on an include step "
+                    "(set it on the steps of the included playbook)"
+                )
         if isinstance(self.run, list) and not self.run:
             raise ValueError("run: an argv list must not be empty")
         if isinstance(self.run, str) and not self.run.strip():
@@ -167,7 +200,9 @@ class Step(_Strict):
         if self.agentry is not None and not self.agentry:
             raise ValueError("agentry: give at least one argument, e.g. [add, use-agentry]")
         if self.agentry and self.agentry[0] == "playbook":
-            raise ValueError("agentry: a playbook cannot run another playbook")
+            raise ValueError(
+                "agentry: a playbook cannot run another playbook (use an `include:` step)"
+            )
         if self.prompt is not None and not self.prompt.strip():
             raise ValueError("prompt: the prompt text must not be empty")
         return self
@@ -178,7 +213,7 @@ class Step(_Strict):
             return "run"
         if self.agentry is not None:
             return "agentry"
-        return "prompt"
+        return "include" if self.include is not None else "prompt"
 
     @property
     def label(self) -> str:
@@ -191,7 +226,7 @@ class Playbook(_Strict):
     meta: Meta
     vars: dict[str, VarSpec] = Field(default_factory=dict)
     defaults: Defaults = Field(default_factory=Defaults)
-    steps: list[Step]
+    steps: list[Step] = Field(default_factory=list)  # may be empty only with meta.extend
 
     @field_validator("playbook")
     @classmethod
@@ -226,14 +261,18 @@ class Playbook(_Strict):
     @field_validator("steps")
     @classmethod
     def _steps(cls, v: list[Step]) -> list[Step]:
-        if not v:
-            raise ValueError("a playbook needs at least one step")
         seen: set[str] = set()
         for step in v:
             if step.id in seen:
                 raise ValueError(f"duplicate step id {step.id!r}")
             seen.add(step.id)
         return v
+
+    @model_validator(mode="after")
+    def _has_steps(self) -> Playbook:
+        if not self.steps and self.meta.extend is None:
+            raise ValueError("steps: a playbook needs at least one step")
+        return self
 
 
 def _format_validation(exc: ValidationError) -> str:
@@ -248,13 +287,22 @@ def _format_validation(exc: ValidationError) -> str:
 
 
 def load_playbook(path: Path) -> tuple[Playbook, str]:
-    """Read and validate a playbook file. Returns the model and the file's sha256 (hex)."""
+    """Read and validate one playbook file. Returns the model and the file's sha256 (hex).
+
+    Only this file: ``extend`` and ``include`` are left as written. ``compose.load_composed``
+    resolves them.
+    """
     try:
         raw = path.read_bytes()
     except FileNotFoundError:
         raise PlaybookError(f"playbook file not found: {path}") from None
     except OSError as exc:
         raise PlaybookError(f"cannot read playbook {path}: {exc}") from exc
+    return parse_playbook(raw, str(path))
+
+
+def parse_playbook(raw: bytes, path: str) -> tuple[Playbook, str]:
+    """Validate a playbook's bytes; ``path`` (a file path or URL) is used in error messages."""
     digest = hashlib.sha256(raw).hexdigest()
     try:
         data = YAML(typ="safe").load(raw.decode("utf-8"))

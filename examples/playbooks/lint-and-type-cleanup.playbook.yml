@@ -1,5 +1,5 @@
-# agentry playbook — spec v1.0.0
-# https://github.com/OpenTechIL/agentry/blob/main/docs/spec/playbook/v1.0.0.md
+# agentry playbook — spec v1.1.0
+# https://github.com/OpenTechIL/agentry/blob/main/docs/spec/playbook/v1.1.0.md
 #
 # Run the linter and the type checker, have the agent fix every reported problem at
 # its cause (no blanket ignores), and require both to pass at the end.
@@ -7,7 +7,7 @@
 # Validate:  agentry playbook claude lint-and-type-cleanup.playbook.yml --dry-run
 # Example:   --var LINT_CMD="ruff check ." --var TYPECHECK_CMD="mypy src"
 
-playbook: 1  # spec v1.0.0
+playbook: 1  # spec v1.1.0
 requires:
   agentry: ">=0.4,<1"
   engines: [claude]

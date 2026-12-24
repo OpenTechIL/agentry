@@ -1,5 +1,5 @@
-# agentry playbook — spec v1.0.0
-# https://github.com/OpenTechIL/agentry/blob/main/docs/spec/playbook/v1.0.0.md
+# agentry playbook — spec v1.1.0
+# https://github.com/OpenTechIL/agentry/blob/main/docs/spec/playbook/v1.1.0.md
 #
 # Upgrade outdated dependencies in a planned order, reinstall, and repair any
 # breakage until the tests pass.
@@ -8,7 +8,7 @@
 # Example (Node):   --var OUTDATED_CMD="npm outdated" --var INSTALL_CMD="npm install" --var TEST_CMD="npm test"
 # Example (Python): --var OUTDATED_CMD="uv pip list --outdated" --var INSTALL_CMD="uv sync" --var TEST_CMD="uv run pytest -q"
 
-playbook: 1  # spec v1.0.0
+playbook: 1  # spec v1.1.0
 requires:
   agentry: ">=0.4,<1"
   engines: [claude]

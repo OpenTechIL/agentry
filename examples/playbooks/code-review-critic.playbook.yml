@@ -1,12 +1,12 @@
-# agentry playbook — spec v1.0.0
-# https://github.com/OpenTechIL/agentry/blob/main/docs/spec/playbook/v1.0.0.md
+# agentry playbook — spec v1.1.0
+# https://github.com/OpenTechIL/agentry/blob/main/docs/spec/playbook/v1.1.0.md
 #
 # Reviewer + critic: one prompt reviews the branch diff, a second prompt checks every
 # finding against the code and drops false positives. Changes no source files.
 #
 # Validate:  agentry playbook claude code-review-critic.playbook.yml --dry-run
 
-playbook: 1  # spec v1.0.0
+playbook: 1  # spec v1.1.0
 requires:
   agentry: ">=0.4,<1"
   engines: [claude]

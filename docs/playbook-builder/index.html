@@ -19,7 +19,7 @@
   --text: #1E1E2E; --muted: #5B6B80; --faint: #8392A6; --accent: #5A4FCF; --accent-soft: #EEEDFB; --link: #0E7490;
   --code-bg: #F1F5F9; --shadow: 0 1px 2px rgba(15,23,42,.06), 0 4px 14px rgba(15,23,42,.06);
   --k-run: #0E7490; --k-run-bg: #DDF5FA; --k-agentry: #5A4FCF; --k-agentry-bg: #ECEBFB;
-  --k-prompt: #B45309; --k-prompt-bg: #FDF0D5; --k-start: #5A4FCF; --k-start-bg: #ECEBFB; --k-end: #15803D; --k-end-bg: #DCFCE7;
+  --k-prompt: #B45309; --k-prompt-bg: #FDF0D5; --k-include: #BE185D; --k-include-bg: #FCE7F3; --k-start: #5A4FCF; --k-start-bg: #ECEBFB; --k-end: #15803D; --k-end-bg: #DCFCE7;
   --err: #DC2626; --err-bg: #FEF2F2; --warn: #B45309; --warn-bg: #FFFBEB; --info: #0E7490; --info-bg: #ECFEFF;
   --radius: 12px; --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans Hebrew", "Noto Sans", sans-serif;
@@ -31,7 +31,7 @@
     --text: #E8E8F0; --muted: #A3A3BD; --faint: #7D7D99; --accent: #9A92F5; --accent-soft: #2A2850; --link: #67E8F9;
     --code-bg: #272739; --shadow: 0 1px 2px rgba(0,0,0,.35), 0 4px 14px rgba(0,0,0,.3);
     --k-run: #67E8F9; --k-run-bg: #123A44; --k-agentry: #B3ACFF; --k-agentry-bg: #2E2A5C;
-    --k-prompt: #FCD34D; --k-prompt-bg: #44330F; --k-start: #B3ACFF; --k-start-bg: #2E2A5C; --k-end: #86EFAC; --k-end-bg: #14351F;
+    --k-prompt: #FCD34D; --k-prompt-bg: #44330F; --k-include: #F9A8D4; --k-include-bg: #4A1D35; --k-start: #B3ACFF; --k-start-bg: #2E2A5C; --k-end: #86EFAC; --k-end-bg: #14351F;
     --err: #F87171; --err-bg: #3A1E22; --warn: #FCD34D; --warn-bg: #3A2F14; --info: #67E8F9; --info-bg: #123A44;
     color-scheme: dark;
   }
@@ -41,7 +41,7 @@
   --text: #E8E8F0; --muted: #A3A3BD; --faint: #7D7D99; --accent: #9A92F5; --accent-soft: #2A2850; --link: #67E8F9;
   --code-bg: #272739; --shadow: 0 1px 2px rgba(0,0,0,.35), 0 4px 14px rgba(0,0,0,.3);
   --k-run: #67E8F9; --k-run-bg: #123A44; --k-agentry: #B3ACFF; --k-agentry-bg: #2E2A5C;
-  --k-prompt: #FCD34D; --k-prompt-bg: #44330F; --k-start: #B3ACFF; --k-start-bg: #2E2A5C; --k-end: #86EFAC; --k-end-bg: #14351F;
+  --k-prompt: #FCD34D; --k-prompt-bg: #44330F; --k-include: #F9A8D4; --k-include-bg: #4A1D35; --k-start: #B3ACFF; --k-start-bg: #2E2A5C; --k-end: #86EFAC; --k-end-bg: #14351F;
   --err: #F87171; --err-bg: #3A1E22; --warn: #FCD34D; --warn-bg: #3A2F14; --info: #67E8F9; --info-bg: #123A44;
   color-scheme: dark;
 }
@@ -121,6 +121,7 @@ svg.i { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-widt
 .node.k-run { --kc: var(--k-run); --kb: var(--k-run-bg); }
 .node.k-agentry { --kc: var(--k-agentry); --kb: var(--k-agentry-bg); }
 .node.k-prompt { --kc: var(--k-prompt); --kb: var(--k-prompt-bg); }
+.node.k-include { --kc: var(--k-include); --kb: var(--k-include-bg); }
 .node.k-start, .node.k-inputs { --kc: var(--k-start); --kb: var(--k-start-bg); }
 .node.k-end { --kc: var(--k-end); --kb: var(--k-end-bg); }
 .node::before { content: ""; position: absolute; inset-block: 10px; inset-inline-start: -1px; width: 3px; border-radius: 3px; background: var(--kc); opacity: .9; }
@@ -210,6 +211,7 @@ svg.i { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-widt
 .insp-head.k-run .tile { --kc: var(--k-run); --kb: var(--k-run-bg); }
 .insp-head.k-agentry .tile { --kc: var(--k-agentry); --kb: var(--k-agentry-bg); }
 .insp-head.k-prompt .tile { --kc: var(--k-prompt); --kb: var(--k-prompt-bg); }
+.insp-head.k-include .tile { --kc: var(--k-include); --kb: var(--k-include-bg); }
 .insp-head.k-start .tile, .insp-head.k-inputs .tile { --kc: var(--k-start); --kb: var(--k-start-bg); }
 .insp-head h2 { margin: 0; font-size: 15px; font-weight: 650; }
 .insp-head .sub { font-size: 12.5px; color: var(--muted); }
@@ -455,11 +457,32 @@ dialog .df .grow { margin-inline-end: auto; align-self: center; color: var(--mut
 
 <script type="application/json" id="spec-registry">
 {
-  "current": "1.0.0",
+  "current": "1.1.0",
   "versions": {
-    "1.0.0": {
+    "1.1.0": {
       "format": 1,
       "status": "current",
+      "date": "2026-12-24",
+      "agentry": ">=0.5.0",
+      "url": "https://github.com/OpenTechIL/agentry/blob/main/docs/spec/playbook/v1.1.0.md",
+      "keys": {
+        "top": ["playbook", "requires", "meta", "vars", "defaults", "steps"],
+        "requires": ["agentry", "engines"],
+        "meta": ["name", "version", "description", "authors", "license", "copyright", "homepage", "origin", "extend"],
+        "var": ["description", "default", "pattern", "secret"],
+        "defaults": ["timeout", "cwd"],
+        "step": ["id", "name", "run", "agentry", "prompt", "include", "cwd", "env", "timeout", "continue_on_error"]
+      },
+      "stepKinds": ["run", "agentry", "prompt", "include"],
+      "builtins": ["ENGINE", "PROJECT_DIR", "PROJECT_NAME", "DATE", "YY_MM_DD", "OS"],
+      "varName": "^[A-Z][A-Z0-9_]*$",
+      "stepId": "^[A-Za-z0-9][A-Za-z0-9_.-]*$",
+      "agentryForbiddenFirst": ["playbook"],
+      "engines": ["claude", "codex", "gemini", "opencode", "copilot", "cursor", "windsurf", "kimi", "kiro"]
+    },
+    "1.0.0": {
+      "format": 1,
+      "status": "superseded",
       "date": "2026-12-19",
       "agentry": ">=0.4.0",
       "url": "https://github.com/OpenTechIL/agentry/blob/main/docs/spec/playbook/v1.0.0.md",
@@ -515,7 +538,7 @@ var Core = (function () {
   // ---- model ----------------------------------------------------------------
   function newStep(kind, over) {
     var s = { uid: uid(), id: '', name: '', kind: kind || 'run', runMode: 'argv', argv: [], shell: '', agentry: [],
-      prompt: '', dir: 'auto', cwd: '', env: [], timeout: '', continue_on_error: false, collapsed: false };
+      prompt: '', include: '', dir: 'auto', cwd: '', env: [], timeout: '', continue_on_error: false, collapsed: false };
     if (over) for (var k in over) s[k] = over[k];
     return s;
   }
@@ -529,7 +552,7 @@ var Core = (function () {
     return {
       playbook: sp.format,
       requires: { agentry: '>=0.4,<1', engines: ['claude'] },
-      meta: { name: 'my-playbook', version: '1.0.0', description: '', authors: [], license: '', copyright: '', homepage: '', origin: [] },
+      meta: { name: 'my-playbook', version: '1.0.0', description: '', authors: [], license: '', copyright: '', homepage: '', origin: [], extend: '' },
       vars: [],
       defaults: { timeout: '', cwd: '' },
       steps: [
@@ -563,6 +586,9 @@ var Core = (function () {
     var m = /#\s*spec\s+v?(\d+\.\d+\.\d+)/i.exec(text);
     var ver = (m && REG.versions[m[1]] && REG.versions[m[1]].format === fmt) ? m[1] : newestFor(fmt);
     if (!ver) return { error: 'Playbook format ' + JSON.stringify(fmt) + ' is not supported by this builder (supported: ' + formats().join(', ') + ').' };
+    // A file whose version comment is older than the keys it uses: open it with the newest spec.
+    var usesNew = (isObj(data.meta) && has(data.meta, 'extend')) || (Array.isArray(data.steps) && data.steps.some(function (s) { return isObj(s) && has(s, 'include'); }));
+    if (usesNew && spec(ver).stepKinds.indexOf('include') < 0) ver = newestFor(fmt);
     var sp = spec(ver), K = sp.keys;
     function unknown(obj, allowed, where) {
       Object.keys(obj).forEach(function (k) { if (allowed.indexOf(k) < 0) warn('Dropped unknown key `' + (where ? where + '.' : '') + k + '`'); });
@@ -579,7 +605,7 @@ var Core = (function () {
     unknown(meta, K.meta, 'meta');
     doc.meta = { name: str(meta.name), version: str(meta.version), description: str(meta.description),
       authors: strList(meta.authors, 'meta.authors', warn), license: str(meta.license), copyright: str(meta.copyright),
-      homepage: str(meta.homepage), origin: strList(meta.origin, 'meta.origin', warn) };
+      homepage: str(meta.homepage), origin: strList(meta.origin, 'meta.origin', warn), extend: str(meta.extend) };
     doc.vars = [];
     if (has(data, 'vars') && data.vars !== null && !isObj(data.vars)) warn('`vars` is not a mapping; ignored');
     if (isObj(data.vars)) Object.keys(data.vars).forEach(function (name) {
@@ -594,7 +620,7 @@ var Core = (function () {
     doc.defaults = { timeout: str(d.timeout), cwd: str(d.cwd) };
     doc.steps = [];
     var steps = Array.isArray(data.steps) ? data.steps : [];
-    if (!Array.isArray(data.steps)) warn('`steps` is missing or not a list');
+    if (!Array.isArray(data.steps) && !(doc.meta.extend && !has(data, 'steps'))) warn('`steps` is missing or not a list');
     steps.forEach(function (s, i) {
       if (!isObj(s)) { warn('steps[' + i + '] is not a mapping; skipped'); return; }
       var where = 'steps.' + (s.id ? s.id : '[' + i + ']');
@@ -610,6 +636,10 @@ var Core = (function () {
         st.agentry = strList(s.agentry, where + '.agentry', warn);
       } else if (kind === 'prompt') {
         st.prompt = str(s.prompt);
+      } else if (kind === 'include') {
+        st.include = str(s.include);
+        ['cwd', 'env', 'timeout', 'continue_on_error'].forEach(function (k) { if (has(s, k)) warn(where + ': an include step cannot set `' + k + '`; dropped'); });
+        st.cwd = ''; st.timeout = ''; st.continue_on_error = false; doc.steps.push(st); return;
       }
       if (isObj(s.env)) st.env = Object.keys(s.env).map(function (k) { return { k: k, v: str(s.env[k]) }; });
       else if (has(s, 'env') && s.env !== null) warn(where + '.env is not a mapping; ignored');
@@ -641,6 +671,7 @@ var Core = (function () {
     if (m.copyright) meta.copyright = m.copyright;
     if (m.homepage) meta.homepage = m.homepage;
     if (doc.meta.origin.length) meta.origin = doc.meta.origin.slice();
+    if ((doc.meta.extend || '').trim()) meta.extend = doc.meta.extend.trim();
     o.meta = meta;
     if (doc.vars.length) {
       o.vars = {};
@@ -662,6 +693,7 @@ var Core = (function () {
       if (s.name) e.name = s.name;
       if (s.kind === 'run') e.run = s.runMode === 'argv' ? s.argv.slice() : s.shell;
       else if (s.kind === 'agentry') e.agentry = s.agentry.slice();
+      else if (s.kind === 'include') { e.include = (s.include || '').trim(); return e; }  // takes no options
       else e.prompt = s.prompt;
       if (s.cwd.trim()) e.cwd = s.cwd;
       if (s.env.length) { e.env = {}; s.env.forEach(function (p) { e.env[p.k] = p.v; }); }
@@ -669,6 +701,7 @@ var Core = (function () {
       if (s.continue_on_error) e.continue_on_error = true;
       return e;
     });
+    if (!o.steps.length && meta.extend) delete o.steps;
     return o;
   }
 
@@ -799,6 +832,7 @@ var Core = (function () {
   }
   function stepTexts(s) {
     var t = [];
+    if (s.kind === 'include') return t;  // no variables, no options
     if (s.kind === 'run') { if (s.runMode === 'argv') s.argv.forEach(function (a) { t.push(['run', a]); }); else t.push(['run', s.shell]); }
     if (s.kind === 'agentry') s.agentry.forEach(function (a) { t.push(['agentry', a]); });
     if (s.kind === 'prompt') t.push(['prompt', s.prompt]);
@@ -837,10 +871,15 @@ var Core = (function () {
     });
     if (doc.defaults.timeout && !durOk(doc.defaults.timeout)) add('error', 'defaults.timeout', 'Invalid duration — use e.g. 90, 30s, 15m, 1h.', 'defaults.timeout');
     if (/^([\/\\]|[A-Za-z]:)/.test(doc.defaults.cwd)) add('warning', 'defaults.cwd', '`cwd` should be relative to the project.', 'defaults.cwd');
-    if (!doc.steps.length) add('error', 'steps', 'A playbook needs at least one step.');
+    var ext = (doc.meta.extend || '').trim(), composed = !!ext || doc.steps.some(function (s) { return s.kind === 'include'; });
+    if (ext && sp.keys.meta.indexOf('extend') < 0) add('error', 'meta.extend', '`meta.extend` needs spec v1.1.0 or newer.', 'meta.extend');
+    if (ext.indexOf('{{') >= 0) add('error', 'meta.extend', 'Variables are not allowed in `meta.extend`.', 'meta.extend');
+    // The other playbooks are not loaded here, and they may declare the variable.
+    function undeclaredRef(path, msg, where) { add(composed ? 'warning' : 'error', path, msg + (composed ? ' Fine if an extended or included playbook declares it.' : ''), where); }
+    if (!doc.steps.length && !ext) add('error', 'steps', 'A playbook needs at least one step.');
     var sre = new RegExp(sp.stepId), ids = {};
     var known = {}; sp.builtins.forEach(function (b) { known[b] = 1; }); doc.vars.forEach(function (v) { if (v.name) known[v.name] = 1; });
-    refs(doc.defaults.cwd).forEach(function (r) { if (!known[r]) add('error', 'defaults.cwd', 'Undeclared variable {{' + r + '}}.', 'defaults.cwd'); });
+    refs(doc.defaults.cwd).forEach(function (r) { if (!known[r]) undeclaredRef('defaults.cwd', 'Undeclared variable {{' + r + '}}.', 'defaults.cwd'); });
     doc.steps.forEach(function (s, i) {
       var p = 'steps.' + s.uid, w = 'steps.' + (s.id || '[' + (i + 1) + ']');
       if (!s.id) add('error', p + '.id', 'Step ' + (i + 1) + ' needs an id.', w);
@@ -854,11 +893,18 @@ var Core = (function () {
         } else if (!s.shell.trim()) add('error', p + '.body', '`run:` command must not be empty.', w + '.run');
       } else if (s.kind === 'agentry') {
         if (!s.agentry.length) add('error', p + '.body', '`agentry:` needs at least one argument, e.g. [add, use-agentry].', w + '.agentry');
-        else if (sp.agentryForbiddenFirst.indexOf(s.agentry[0]) >= 0) add('error', p + '.body', 'A playbook cannot run another playbook.', w + '.agentry');
+        else if (sp.agentryForbiddenFirst.indexOf(s.agentry[0]) >= 0) add('error', p + '.body', 'A playbook cannot run another playbook' + (sp.stepKinds.indexOf('include') >= 0 ? '; use an Include step.' : '.'), w + '.agentry');
       } else if (s.kind === 'prompt') {
         if (!s.prompt.trim()) add('error', p + '.body', '`prompt:` text must not be empty.', w + '.prompt');
         var next = doc.steps[i + 1];
         if (!next || next.kind !== 'run') add('info', p + '.body', 'Success is the engine\'s exit code only. Consider a `run` step after this prompt that checks its result.', w);
+      }
+      if (s.kind === 'include') {
+        var inc = (s.include || '').trim();
+        if (sp.stepKinds.indexOf('include') < 0) add('error', p + '.body', '`include:` steps need spec v1.1.0 or newer.', w + '.include');
+        if (!inc) add('error', p + '.body', '`include:` needs the path or URL of a playbook.', w + '.include');
+        else if (inc.indexOf('{{') >= 0) add('error', p + '.body', 'Variables are not allowed in `include:`.', w + '.include');
+        return;
       }
       if (s.timeout && !durOk(s.timeout)) add('error', p + '.timeout', 'Invalid duration — use e.g. 90, 30s, 15m, 1h.', w + '.timeout');
       if (/^([\/\\]|[A-Za-z]:)/.test(s.cwd)) add('warning', p + '.cwd', '`cwd` should be relative to the project.', w + '.cwd');
@@ -871,7 +917,7 @@ var Core = (function () {
       var seen = {};
       stepTexts(s).forEach(function (t) {
         refs(t[1]).forEach(function (r) {
-          if (!known[r] && !seen[r]) { seen[r] = 1; add('error', p + '.body', 'Undeclared variable {{' + r + '}} in `' + t[0] + '` — declare it under Variables or escape it as \\{{…}}.', w + '.' + t[0]); }
+          if (!known[r] && !seen[r]) { seen[r] = 1; undeclaredRef(p + '.body', 'Undeclared variable {{' + r + '}} in `' + t[0] + '` — declare it under Variables or escape it as \\{{…}}.', w + '.' + t[0]); }
         });
       });
     });
@@ -1043,6 +1089,7 @@ document.addEventListener('DOMContentLoaded', function () {
     run: '<path d="M4 17l6-5-6-5M12 19h8"/>',
     agentry: '<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
     prompt: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/>',
+    include: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
     start: '<path d="M7 4l12 8-12 8z"/>',
     inputs: '<path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h1M16 3h1a2 2 0 0 1 2 2v5a2 2 0 0 0 2 2 2 2 0 0 0-2 2v5a2 2 0 0 1-2 2h-1"/>',
     end: '<path d="M20 6L9 17l-5-5"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
@@ -1060,8 +1107,8 @@ document.addEventListener('DOMContentLoaded', function () {
   function store(key, val) { try { if (val === undefined) return JSON.parse(localStorage.getItem(key) || 'null'); localStorage.setItem(key, JSON.stringify(val)); } catch (e) { return null; } }
   function prefs() { return store(PREF_KEY) || {}; }
   function setPref(k, v) { var p = prefs(); p[k] = v; store(PREF_KEY, p); }
-  var KIND = { run: 'Run', agentry: 'Agentry', prompt: 'Prompt' };
-  var KIND_HELP = { run: 'A program with arguments, or a shell command.', agentry: 'An agentry command, run inside the current agentry.', prompt: 'Text sent to the engine on stdin. Success = its exit code.' };
+  var KIND = { run: 'Run', agentry: 'Agentry', prompt: 'Prompt', include: 'Include' };
+  var KIND_HELP = { run: 'A program with arguments, or a shell command.', agentry: 'An agentry command, run inside the current agentry.', prompt: 'Text sent to the engine on stdin. Success = its exit code.', include: 'Run the steps of another playbook, from a file or URL.' };
 
   var toastTimer;
   function toast(msg, actLabel, act) {
@@ -1153,6 +1200,7 @@ document.addEventListener('DOMContentLoaded', function () {
       return lines.length ? { html: '$ ' + withVars(lines[0]) + (lines.length > 1 ? '  <span style="opacity:.7">+' + (lines.length - 1) + ' line' + (lines.length > 2 ? 's' : '') + '</span>' : '') } : null;
     }
     if (s.kind === 'agentry') return s.agentry.length ? { html: '$ agentry ' + withVars(s.agentry.map(q).join(' ')) } : null;
+    if (s.kind === 'include') return s.include ? { html: '↪ ' + esc(s.include) } : null;
     var t = stripMd(s.prompt).split('\n').filter(function (l) { return l.trim(); }).join(' · ');
     return t ? { html: withVars(t), prose: true } : null;
   }
@@ -1193,7 +1241,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var last = d.steps[d.steps.length - 1];
     flow.appendChild(edge({ label: last ? (last.continue_on_error ? 'always' : 'exit 0') : null, always: last && last.continue_on_error }));
     var addRow = h('div', { class: 'addnode' }, h('span', { class: 'lbl' }, d.steps.length ? 'Add a step' : 'Add your first step'),
-      kindButton('run'), kindButton('agentry'), kindButton('prompt'),
+      sp.stepKinds.map(kindButton),
       (function () { var b = h('button', { class: 'btn sm ghost', type: 'button' }, 'More…'); b.onclick = function (e) { e.stopPropagation(); openInsertMenu(b, d.steps.length); }; return b; })());
     flow.appendChild(addRow);
     flow.appendChild(edge({}));
@@ -1277,7 +1325,7 @@ document.addEventListener('DOMContentLoaded', function () {
     for (var n = 2; ; n++) if (!ids[base + '-' + n]) return base + '-' + n;
   }
   function addStep(kind, over, at, quiet) {
-    var s = Core.newStep(kind, Object.assign({ id: uniqueId(kind === 'prompt' ? 'prompt' : kind === 'agentry' ? 'agentry' : 'step') }, over || {}));
+    var s = Core.newStep(kind, Object.assign({ id: uniqueId(kind === 'prompt' ? 'prompt' : kind === 'agentry' ? 'agentry' : kind === 'include' ? 'include' : 'step') }, over || {}));
     if (at === undefined || at === null) at = S.doc.steps.length;
     S.doc.steps.splice(at, 0, s);
     if (!quiet) afterInsert(s);
@@ -1343,7 +1391,7 @@ document.addEventListener('DOMContentLoaded', function () {
         h('span', { class: 'tile', style: '--kc:var(--k-' + kindVar + ');--kb:var(--k-' + kindVar + '-bg)' }, icon(ic)), h('span', null, title, h('small', null, sub)));
     }
     m.appendChild(h('div', { class: 'mh' }, 'Step'));
-    ['run', 'agentry', 'prompt'].forEach(function (k) { m.appendChild(item(k, k, KIND[k], KIND_HELP[k], function () { addStep(k, {}, at); })); });
+    Core.spec(S.version).stepKinds.forEach(function (k) { m.appendChild(item(k, k, KIND[k], KIND_HELP[k], function () { addStep(k, {}, at); })); });
     m.appendChild(h('div', { class: 'mh' }, 'Snippets'));
     SNIPPETS.forEach(function (sn) { m.appendChild(item(sn[1], sn[1], sn[2], sn[3], function () { addSnippet(sn[0], at); })); });
     m.hidden = false;
@@ -1445,6 +1493,9 @@ document.addEventListener('DOMContentLoaded', function () {
           field('Name', text(function () { return d.meta.name; }, function (v) { d.meta.name = v; }, { 'data-path': 'meta.name', placeholder: 'my-setup', class: 'mono' }), { req: true, help: 'kebab-case · starts the file name' }),
           field('Version', text(function () { return d.meta.version; }, function (v) { d.meta.version = v; }, { 'data-path': 'meta.version', placeholder: '1.0.0', class: 'mono' }), { help: 'This playbook\'s version — bump it on every change' }),
           field('Description', text(function () { return d.meta.description; }, function (v) { d.meta.description = v; }, { 'data-path': 'meta.description', placeholder: 'One line on what it sets up', dir: 'auto' }), { full: true }))),
+        sp.keys.meta.indexOf('extend') >= 0 || d.meta.extend ? group('Extend another playbook',
+          field('Playbook path or URL', text(function () { return d.meta.extend || ''; }, function (v) { d.meta.extend = v; }, { 'data-path': 'meta.extend', placeholder: 'base.playbook.yml or https://…', class: 'mono' }),
+            { help: 'Its steps run first, then the steps here. Everything else you set here overrides it.' })) : null,
         group('Requirements', h('div', { class: 'grid' },
           field('agentry version', text(function () { return d.requires.agentry; }, function (v) { d.requires.agentry = v; }, { 'data-path': 'requires.agentry', placeholder: '>=0.4,<1', class: 'mono' }), { help: 'PEP 440 range; refused outside it' }),
           h('div', { class: 'field', 'data-path': 'requires.engines' }, h('span', { class: 'lbl' }, 'Tested engines'), chips(d.requires.engines, { label: 'engine', addLabel: 'engine', datalist: 'engines-dl' }),
@@ -1492,12 +1543,12 @@ document.addEventListener('DOMContentLoaded', function () {
 
   function endInspector() {
     var d = S.doc, n = S.problems.filter(function (p) { return p.sev === 'error'; }).length;
-    var counts = { run: 0, agentry: 0, prompt: 0 }; d.steps.forEach(function (s) { counts[s.kind]++; });
+    var counts = { run: 0, agentry: 0, prompt: 0, include: 0 }; d.steps.forEach(function (s) { counts[s.kind]++; });
     return h('div', null,
       inspHead('k-end', 'end', 'Done', n ? n + ' error' + (n > 1 ? 's' : '') + ' to fix before it can run' : 'Ready to download and run', navButtons()),
       h('div', { class: 'insp-body' },
         group('Summary', h('div', { class: 'badges' },
-          badge('', 'run', counts.run + ' run'), badge('', 'agentry', counts.agentry + ' agentry'), badge('', 'prompt', counts.prompt + ' prompt'),
+          badge('', 'run', counts.run + ' run'), badge('', 'agentry', counts.agentry + ' agentry'), badge('', 'prompt', counts.prompt + ' prompt'), counts.include ? badge('', 'include', counts.include + ' include') : null,
           badge('var', null, d.vars.length + ' variable' + (d.vars.length === 1 ? '' : 's')))),
         group('Next', h('div', { class: 'help', style: 'font-size:13px', html:
           '1. <b>Download</b> — saves <code>' + esc(Core.fileName(d)) + '</code>.<br>2. Check it: <code>agentry playbook claude ' + esc(Core.fileName(d)) + ' --dry-run</code><br>3. Run it: the same without <code>--dry-run</code>. agentry shows the plan and asks first.' })),
@@ -1509,8 +1560,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
   function stepInspector(s) {
     var d = S.doc, p = 'steps.' + s.uid, i = stepIndex(s.uid);
-    var kindSeg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Step kind' }, ['run', 'agentry', 'prompt'].map(function (k) {
-      return h('button', { type: 'button', class: s.kind === k ? 'on' : '', 'aria-pressed': s.kind === k ? 'true' : 'false', onclick: function () { if (s.kind !== k) { s.kind = k; structural(); } } }, icon(k), KIND[k]);
+    var kindSeg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Step kind' }, Core.spec(S.version).stepKinds.map(function (k) {
+      return h('button', { type: 'button', class: s.kind === k ? 'on' : '', 'aria-pressed': s.kind === k ? 'true' : 'false', onclick: function () { if (s.kind !== k) { s.kind = k; if (k === 'include') { s.cwd = ''; s.env = []; s.timeout = ''; s.continue_on_error = false; } structural(); } } }, icon(k), KIND[k]);
     }));
     var body = h('div', { 'data-path': p + '.body', class: 'group' });
     if (s.kind === 'run') {
@@ -1529,6 +1580,9 @@ document.addEventListener('DOMContentLoaded', function () {
     } else if (s.kind === 'agentry') {
       body.appendChild(chips(s.agentry, { label: 'argument', addLabel: 'argument', split: true, prefix: '$ agentry', placeholder: 'command' }));
       body.appendChild(h('div', { class: 'help', html: 'For example <code>add use-agentry</code>, <code>sync</code>, <code>init --target {{ENGINE}}</code>. A playbook can\'t run another playbook.' }));
+    } else if (s.kind === 'include') {
+      body.appendChild(field('Playbook path or URL', text(function () { return s.include || ''; }, function (v) { s.include = v; }, { placeholder: 'shared/setup.playbook.yml or https://…', class: 'mono' }),
+        { help: 'A path is relative to this file. Its steps run here, with ids like ' + esc(s.id || 'id') + '.step.' }));
     } else {
       body.appendChild(mdEditor(s));
       body.appendChild(h('div', { class: 'help' }, 'The engine starts fresh for every prompt: name the files and folders it should touch. Add a Run step after it to check the result.'));
@@ -1548,8 +1602,8 @@ document.addEventListener('DOMContentLoaded', function () {
         h('div', { class: 'grid' },
           field('Id', text(function () { return s.id; }, function (v) { s.id = v; }, { 'data-path': p + '.id', placeholder: 'step-id', class: 'mono' }), { req: true, help: 'Unique · letters, digits, _ - .' }),
           field('Name', text(function () { return s.name; }, function (v) { s.name = v; }, { placeholder: 'Shown in the plan (optional)', dir: 'auto' }))),
-        group(s.kind === 'prompt' ? 'Prompt' : 'Command', body),
-        group('Options', h('div', { class: 'grid' },
+        group(s.kind === 'prompt' ? 'Prompt' : s.kind === 'include' ? 'Include' : 'Command', body),
+        s.kind === 'include' ? null : group('Options', h('div', { class: 'grid' },
           field('Working folder', text(function () { return s.cwd; }, function (v) { s.cwd = v; }, { 'data-path': p + '.cwd', placeholder: d.defaults.cwd || '.', class: 'mono' }), { help: 'Relative to the project' }),
           field('Timeout', text(function () { return s.timeout; }, function (v) { s.timeout = v; }, { 'data-path': p + '.timeout', placeholder: d.defaults.timeout ? d.defaults.timeout + ' (default)' : 'no limit', class: 'mono' }), { help: 'Exceeding it exits 124' }),
           h('div', { class: 'field full' }, h('span', { class: 'lbl' }, 'Environment variables'), kv,
@@ -1779,6 +1833,7 @@ document.addEventListener('DOMContentLoaded', function () {
     function show(t) { return esc(Core.render(t, values, mark)).replace(/\u0001([^\u0002]*)\u0002/g, '<span class="unset">$1</span>'); }
     var title = d.meta.name + (d.meta.version ? ' ' + d.meta.version : '');
     var metaLines = ['Playbook ' + title, d.meta.description ? '  ' + d.meta.description : null, '  format  playbook: ' + d.playbook + ' (spec v' + S.version + ')',
+      d.meta.extend ? '  extend  ' + d.meta.extend + ' (its steps run first)' : null,
       d.meta.license || d.meta.copyright ? '  license ' + [d.meta.license, d.meta.copyright].filter(Boolean).join(' · ') : null, '  engine  ' + S.planEngine].filter(Boolean);
     var html = '<div class="meta">' + esc(metaLines.join('\n')) + '</div>';
     if (d.vars.length) html += '<div class="meta">vars\n' + d.vars.map(function (v) {
@@ -1791,11 +1846,12 @@ document.addEventListener('DOMContentLoaded', function () {
       if (s.kind === 'run' && s.runMode === 'argv') body = '$ ' + s.argv.map(function (a) { return show(q(a)); }).join(' ');
       else if (s.kind === 'run') body = s.shell.split('\n').map(function (l) { return '$ ' + show(l); }).join('\n');
       else if (s.kind === 'agentry') body = '$ agentry ' + s.agentry.map(function (a) { return show(q(a)); }).join(' ');
+      else if (s.kind === 'include') body = 'steps of ' + esc(s.include || '?') + '  (agentry playbook --dry-run lists them)';
       else body = s.prompt.replace(/\n$/, '').split('\n').map(function (l) { return '│ ' + show(l); }).join('\n');
-      var flags = [], cwd = s.cwd || d.defaults.cwd, to = s.timeout || d.defaults.timeout;
-      if (cwd && cwd !== '.') flags.push('cwd=' + show(cwd)); if (to) flags.push('timeout=' + esc(to)); if (s.continue_on_error) flags.push('continue_on_error');
+      var flags = [], inc = s.kind === 'include', cwd = inc ? '' : s.cwd || d.defaults.cwd, to = inc ? '' : s.timeout || d.defaults.timeout;
+      if (cwd && cwd !== '.') flags.push('cwd=' + show(cwd)); if (to) flags.push('timeout=' + esc(to)); if (s.continue_on_error && !inc) flags.push('continue_on_error');
       html += '<li><div class="h">' + (i + 1) + '. ' + esc(s.id || '?') + (s.name ? ' — ' + esc(s.name) : '') + '<span class="k">' + s.kind + '</span>' + (flags.length ? ' <span class="k">' + flags.join(', ') + '</span>' : '') +
-        '</div><pre' + (s.kind === 'prompt' ? ' class="pr"' : '') + '>' + body + (s.env.length ? '\n' + s.env.map(function (e) { return 'env ' + esc(e.k) + '=' + show(e.v); }).join('\n') : '') + '</pre></li>';
+        '</div><pre' + (s.kind === 'prompt' ? ' class="pr"' : '') + '>' + body + (s.env.length && !inc ? '\n' + s.env.map(function (e) { return 'env ' + esc(e.k) + '=' + show(e.v); }).join('\n') : '') + '</pre></li>';
     });
     $('#plan-out').innerHTML = html + '</ol>';
   }

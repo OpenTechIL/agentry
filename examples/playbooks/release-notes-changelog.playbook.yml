@@ -1,5 +1,5 @@
-# agentry playbook — spec v1.0.0
-# https://github.com/OpenTechIL/agentry/blob/main/docs/spec/playbook/v1.0.0.md
+# agentry playbook — spec v1.1.0
+# https://github.com/OpenTechIL/agentry/blob/main/docs/spec/playbook/v1.1.0.md
 #
 # Turn the commits since the last release into a Keep a Changelog entry and
 # user-facing release notes.
@@ -7,7 +7,7 @@
 # Validate:  agentry playbook claude release-notes-changelog.playbook.yml --dry-run
 # Run:       ... --var SINCE_REF=v1.3.0 --var VERSION=1.4.0
 
-playbook: 1  # spec v1.0.0
+playbook: 1  # spec v1.1.0
 requires:
   agentry: ">=0.4,<1"
   engines: [claude]

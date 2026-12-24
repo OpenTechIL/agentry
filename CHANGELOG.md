@@ -11,6 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Playbooks can reuse other playbooks, by file path or URL (playbook spec v1.1.0). `meta.extend`
+  builds on another playbook: its steps run first, yours are appended, and everything else you
+  set overrides it. An `include:` step runs another playbook's steps at that point. The plan
+  lists every source with its sha256. The playbook builder and the `create-playbook-agentry`
+  skill support both.
 - Playbook builder (`docs/playbook-builder/index.html`, on the docs site at `/playbook-builder/`):
   a single self-contained HTML page that loads a playbook (upload, drag and drop, or paste),
   shows it as a flow (Start → Inputs → steps → Done, with an inspector for the selected node,

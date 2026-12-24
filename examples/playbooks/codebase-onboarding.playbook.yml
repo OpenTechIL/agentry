@@ -1,5 +1,5 @@
-# agentry playbook — spec v1.0.0
-# https://github.com/OpenTechIL/agentry/blob/main/docs/spec/playbook/v1.0.0.md
+# agentry playbook — spec v1.1.0
+# https://github.com/OpenTechIL/agentry/blob/main/docs/spec/playbook/v1.1.0.md
 #
 # Make a codebase agent-ready and newcomer-ready: install agentry's skills, then write
 # an architecture overview, an AGENTS.md with the project's real commands, and an
@@ -7,7 +7,7 @@
 #
 # Validate:  agentry playbook claude codebase-onboarding.playbook.yml --dry-run
 
-playbook: 1  # spec v1.0.0
+playbook: 1  # spec v1.1.0
 requires:
   agentry: ">=0.4,<1"
   engines: [claude]

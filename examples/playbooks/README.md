@@ -1,7 +1,7 @@
 # Example playbooks
 
 Twenty ready-to-run [agentry playbooks](../../docs/playbooks.md) for common AI-coding
-workflows, written to [playbook spec v1.0.0](../../docs/spec/playbook/v1.0.0.md). Each is
+workflows, written to [playbook spec v1.1.0](../../docs/spec/playbook/v1.1.0.md). Each is
 listed in agentry's catalog (`registry/repositories.json`, under `playbooks`), so the
 [playbook builder](../../docs/playbook-builder/index.html) can search them and open one with
 **Examples**.

@@ -1,6 +1,6 @@
 ---
 name: create-playbook-agentry
-description: Use when the user wants to write, change, check or dry-run an agentry playbook — a step-by-step bootstrap/setup script run by `agentry playbook` (shell commands, agentry commands and headless agent prompts). Triggers include "create a playbook", "make a bootstrap script for this project", "turn these setup steps into a playbook", "script the project setup with agentry", "dry run the playbook", "validate setup.playbook.yml". Writes the file to playbook spec v1.0.0 (`playbook: 1`), validates it with `agentry playbook --dry-run`, and runs it for real only when the user asks. In dry-run mode it writes and validates but never runs a step.
+description: Use when the user wants to write, change, check or dry-run an agentry playbook — a step-by-step bootstrap/setup script run by `agentry playbook` (shell commands, agentry commands and headless agent prompts). Triggers include "create a playbook", "make a bootstrap script for this project", "turn these setup steps into a playbook", "script the project setup with agentry", "dry run the playbook", "validate setup.playbook.yml". Writes the file to playbook spec v1.1.0 (`playbook: 1`), validates it with `agentry playbook --dry-run`, and runs it for real only when the user asks. In dry-run mode it writes and validates but never runs a step.
 ---
 
 # Create an agentry playbook
@@ -10,8 +10,8 @@ commands, and prompts that agentry sends to an agent CLI (the **engine**, e.g. C
 running headless. `agentry playbook` prints the full plan, asks, then runs each step. A step
 must exit 0 for the next one to run.
 
-This skill writes playbooks to **playbook spec v1.0.0** (file format `playbook: 1`):
-<https://github.com/OpenTechIL/agentry/blob/main/docs/spec/playbook/v1.0.0.md>
+This skill writes playbooks to **playbook spec v1.1.0** (file format `playbook: 1`):
+<https://github.com/OpenTechIL/agentry/blob/main/docs/spec/playbook/v1.1.0.md>
 
 Read that spec when a rule below is unclear. It is the authority; this skill is a summary.
 [`template.playbook.yml`](template.playbook.yml) next to this file is a starting point. People who
@@ -62,7 +62,7 @@ Find out, asking only for what you can't see in the project or the request:
 Start from `template.playbook.yml`. The shape:
 
 ```yaml
-playbook: 1                      # spec v1.0.0
+playbook: 1                      # spec v1.1.0
 requires:
   agentry: ">=0.4,<1"
   engines: [claude]
@@ -90,14 +90,20 @@ steps:
 
 - **Unknown keys are errors.** Use only keys the spec defines. Top level: `playbook`,
   `requires`, `meta`, `vars`, `defaults`, `steps`. Step: `id`, `name`, `run` | `agentry` |
-  `prompt`, `cwd`, `env`, `timeout`, `continue_on_error`.
-- **Exactly one** of `run`, `agentry`, `prompt` per step. `id`s are unique and match
+  `prompt` | `include`, `cwd`, `env`, `timeout`, `continue_on_error`.
+- **Exactly one** of `run`, `agentry`, `prompt`, `include` per step. `id`s are unique and match
   `[A-Za-z0-9][A-Za-z0-9_.-]*`.
 - **Variables** are `UPPER_SNAKE_CASE`, written `{{NAME}}`. Every reference must be declared or
   built in: `ENGINE`, `PROJECT_DIR`, `PROJECT_NAME`, `DATE`, `YY_MM_DD`, `OS`. Built-ins can't be
   declared. `\{{` is a literal `{{`. No expressions, conditionals or loops.
 - **Durations**: `90`, `"30s"`, `"15m"`, `"1h"`.
-- An `agentry:` step can't start with `playbook`: no nested playbooks.
+- An `agentry:` step can't start with `playbook`. To reuse another playbook, by path or URL
+  (needs agentry ≥ 0.5.0, so set `requires.agentry: ">=0.5,<1"`):
+  - `meta.extend: base.playbook.yml` builds on it: its steps run first, this file's steps are
+    appended, and every other key set here overrides it. Shared step ids are an error.
+  - `- {id: setup, include: setup.playbook.yml}` runs its steps at that point, with ids like
+    `setup.init`. No `cwd`, `env`, `timeout` or `continue_on_error` on that step.
+  - Relative paths start from the file that contains them. No `{{NAME}}` in either value.
 
 ### Good practice
 
@@ -161,14 +167,14 @@ In **dry run** mode, stop here. In **write** mode, ask once whether to run it no
 Run the command from Step 4. agentry shows the plan again and asks `Run N step(s)?`, so the
 user confirms in their own terminal. Pass `--yes` only when the user said to skip that
 question. If a step fails, show its output and step id, fix the cause (the file or the
-project), and dry run again before re-running. v1.0.0 has no resume: a re-run starts from
+project), and dry run again before re-running. v1.1.0 has no resume: a re-run starts from
 the first step, so steps should be safe to repeat where possible.
 
 ## Guardrails
 
 - Never run a playbook the user hasn't seen as a dry-run plan.
 - Never change `playbook: 1` or add keys the spec doesn't define. If the spec can't express
-  what the user wants (conditionals, loops, nested playbooks, URLs, resume), say so and
+  what the user wants (conditionals, loops, resume), say so and
   suggest a `run` step that calls a script in the project.
 - Never put secrets, tokens or personal data in the file. Use `secret: true` variables.
 - Bump `meta.version` when you change an existing playbook. That is the playbook's version,
