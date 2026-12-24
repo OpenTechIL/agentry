@@ -43,6 +43,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The script installers now need [Cosign](https://docs.sigstore.dev/cosign/system_config/installation/)
+  on your PATH.** `install.sh` and `install.ps1` check the Sigstore signature of the release
+  checksums and stop if Cosign is missing or the check fails. They only install releases that have
+  a signed checksum file.
 - The README is now a short landing page. Its long sections moved to new pages:
   `docs/install.md`, `docs/quickstart.md`, `docs/how-it-works.md`, `docs/skills.md` (including
   agentry's own skills, `use-agentry` and `create-playbook-agentry`) and `docs/faq.md`. The docs
