@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] — 2026-12-24
+
 ### Added
 
 - Playbooks can reuse other playbooks, by file path or URL (playbook spec v1.1.0). `meta.extend`
