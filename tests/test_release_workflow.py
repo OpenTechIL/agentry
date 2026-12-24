@@ -6,6 +6,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -122,7 +123,8 @@ def test_release_workflow_permissions_and_shell_inputs() -> None:
             )
 
 
-@pytest.mark.skipif(not shutil.which("sha256sum") or os.name == "nt", reason="Linux runner tools")
+# The step only runs on Ubuntu. macOS has a `sha256sum` too, but without `--check --strict`.
+@pytest.mark.skipif(sys.platform != "linux", reason="Linux runner tools")
 def test_linux_packaging_rejects_tampered_nfpm_before_install(tmp_path: Path) -> None:
     for name, script in {
         "curl": 'printf "tampered" > "$4"',
